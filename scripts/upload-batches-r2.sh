@@ -22,6 +22,20 @@ aws s3 sync batches/ "s3://${R2_BUCKET_NAME}/batches/" \
   --endpoint-url "$S3_ENDPOINT" --exclude '*' --include '[0-9]*/final/*.glb' \
   --content-type model/gltf-binary --no-progress "$@"
 
+# Batch 3 VPCF projectiles: decoded sprite frames, manifest and source particles.
+aws s3 sync batches/ "s3://${R2_BUCKET_NAME}/batches/" \
+  --endpoint-url "$S3_ENDPOINT" --exclude '*' --include '[0-9]*/particles/textures/*.png' \
+  --content-type image/png --no-progress "$@"
+aws s3 sync batches/ "s3://${R2_BUCKET_NAME}/batches/" \
+  --endpoint-url "$S3_ENDPOINT" --exclude '*' --include '[0-9]*/particles/*.json' \
+  --content-type application/json --no-progress "$@"
+aws s3 sync batches/ "s3://${R2_BUCKET_NAME}/batches/" \
+  --endpoint-url "$S3_ENDPOINT" --exclude '*' --include '[0-9]*/particles/vpcf/*.vpcf_c' \
+  --content-type application/octet-stream --no-progress "$@"
+aws s3 sync batches/ "s3://${R2_BUCKET_NAME}/batches/" \
+  --endpoint-url "$S3_ENDPOINT" --exclude '*' --include '[0-9]*/particles/models/*.glb' \
+  --content-type model/gltf-binary --no-progress "$@"
+
 for portraits in assets/batch1 assets/heroes; do
   aws s3 sync "$portraits/" "s3://${R2_BUCKET_NAME}/${portraits}/" \
     --endpoint-url "$S3_ENDPOINT" --exclude '*' --include '*.png' \

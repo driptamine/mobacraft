@@ -279,9 +279,16 @@ export function disposeObj(obj: MaybeMesh | null | undefined, deep = false): voi
     }
     const materials = Array.isArray(material) ? material : [material];
     materials.forEach((mat) => {
+      // Cached materials (VPCF projectile templates, mat-cache) are shared by
+      // later instances; disposing one shot must not break the next.
+      if (mat.userData?.shared) {
+        return;
+      }
       Object.values(mat).forEach((value) => {
-        if (value && (value as { isTexture?: unknown }).isTexture) {
-          (value as THREE.Texture).dispose();
+        const texture = value as THREE.Texture | null;
+        // Cached textures (VPCF sprite frames) outlive the shot that used them.
+        if (texture && (texture as { isTexture?: unknown }).isTexture && !texture.userData?.shared) {
+          texture.dispose();
         }
       });
       mat.dispose();

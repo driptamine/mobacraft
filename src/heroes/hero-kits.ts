@@ -1,7 +1,23 @@
 import { batch1Kits } from './batch1-kits.js';
+import { batch3Kits } from './batch3-kits.js';
 
 export type ShotShape = 'arrow' | 'ember' | 'sigil' | 'crystal' | 'crescent' | 'weight' | 'tether' | 'shard' | 'tracer' | 'orb' | 'wave';
-export interface ShotStyle { shape: ShotShape; color: number; speed: number }
+// `particle` names a sprite frame decoded from a Dota VPCF particle; `model`
+// names a GLB exported from a VPCF C_OP_RenderModels projectile. `spriteOnly`
+// draws the particle sprite without procedural head/trail geometry; shots
+// without any of these keep the procedural visuals used by earlier batches.
+export interface ShotStyle {
+  shape: ShotShape;
+  color: number;
+  speed: number;
+  particle?: string;
+  model?: string;
+  trail?: string;
+  impact?: string;
+  launch?: string;
+  flare?: string;
+  spriteOnly?: boolean;
+}
 
 interface AbilityOptions {
   damage?: number;
@@ -19,6 +35,13 @@ interface AbilityOptions {
   pulses?: number;
   shot?: ShotShape;
   shotSpeed?: number;
+  particle?: string;
+  model?: string;
+  trail?: string;
+  impact?: string;
+  launch?: string;
+  flare?: string;
+  spriteOnly?: boolean;
   dash?: number;
 }
 
@@ -40,6 +63,7 @@ export interface HeroKit {
 
 const kits: Readonly<Record<string, HeroKit>> = {
   ...batch1Kits,
+  ...batch3Kits,
   antimage: { name: 'Anti-Mage', color: 0xaf83ff, castClip: 'cast_mana_void', abilities: [
     { name: 'Phase Shard', icon: '◇', description: 'Hurl a split crystal that briefly slows its target.', mode: 'enemy', cooldown: 9, range: 21, damage: 95, slow: .25, duration: 2, shot: 'shard', shotSpeed: 38 },
   ] },
@@ -75,5 +99,15 @@ export function kitFor(unitType: string | null | undefined): HeroKit | undefined
 
 export function abilityShotStyle(ability: HeroAbility, color: number): ShotStyle | undefined {
   if (!ability.shot) return undefined;
-  return { color, shape: ability.shot, speed: ability.shotSpeed ?? (ability.mode === 'line' ? 28 : 35) };
+  return {
+    color, shape: ability.shot,
+    speed: ability.shotSpeed ?? (ability.mode === 'line' ? 28 : 35),
+    particle: ability.particle,
+    model: ability.model,
+    trail: ability.trail,
+    impact: ability.impact,
+    launch: ability.launch,
+    flare: ability.flare,
+    spriteOnly: ability.spriteOnly,
+  };
 }

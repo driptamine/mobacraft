@@ -8,10 +8,12 @@
 //   await loadHero('lina');
 //   spawnHero(scene, new THREE.Vector3(x, 0, z), 'lina');
 import * as THREE from 'three';
-import { scene, currentBounds, setGameOver } from './scene.js';
+import { scene, currentBounds, setGameOver, camera } from './scene.js';
 import { modelUrl } from './assets.js';
 import { loadGltf, instantiateGltf } from './gltf-models.js';
 import { mkGroup, mkDisc, mkTorus } from './three-helpers.js';
+import { vpcfTexture } from './heroes/vpcf-textures.js';
+import { attachVpcfModel } from './heroes/vpcf-models.js';
 
 export const HERO_ARRIVE_RADIUS = 0.35;
 
@@ -53,6 +55,14 @@ export const HERO_BATCH_1 = [
   'earth_spirit',
 ];
 
+// Batch 3: Mirana and Lich use their Dota VPCF attack projectiles.
+export const HERO_BATCH_3 = ['mirana', 'lich'];
+
+const BATCH3_CONFIGS = {
+  mirana: { title: 'Mirana', model: 'batches/3/final/mirana-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.55, speed: 7, attackKind: 'ranged', attackRange: 15, attackName: 'attack_anim', deathName: 'death', damage: 30, hp: 460, cooldown: 1.4, projectileSpeed: 46, projectileParticle: 'beam_smoke', projectileModel: 'mirana_arrow' },
+  lich: { title: 'Lich', model: 'batches/3/final/lich-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.5, speed: 7, attackKind: 'ranged', attackRange: 14, attackName: 'attack1_anim', deathName: 'death', damage: 26, hp: 520, cooldown: 1.5, projectileSpeed: 34, projectileParticle: 'lich_sparks', projectileFlare: 'lich_flare', projectileColor: 0x70e1f9 },
+};
+
 // Heroes loaded automatically at boot. The rest of the roster stays
 // registered and can be loaded on demand via loadHero(key).
 export const HERO_AUTOLOAD = ['axe', 'juggernaut', 'pudge', 'drow', 'sven', 'shadow_fiend', 'crystal_maiden', 'brewmaster', 'storm_spirit', 'obsidian_destroyer', 'earth_spirit'];
@@ -75,6 +85,7 @@ export const HEROES = {
   storm_spirit: { title: 'Storm Spirit', model: 'batches/2/final/storm_spirit-combined.glb', idle: 'idle', run: 'run', scale: 0.67, speed: 7 },
   obsidian_destroyer: { title: 'Outworld Devourer', model: 'batches/9/final/obsidian_destroyer-combined.glb', idle: 'idle', run: 'run', scale: 0.31, speed: 7, attackKind: 'ranged', attackRange: 14, attackName: 'attack', damage: 28, hp: 475, cooldown: 1.3 },
   earth_spirit: { title: 'Earth Spirit', model: 'batches/7/final/earth_spirit-combined.glb', idle: 'idle_staff', run: 'run', scale: 0.53, speed: 7, attackName: 'attack_bo_staff_two_hand', damage: 30, hp: 560, cooldown: 1.35 },
+  ...BATCH3_CONFIGS,
 };
 
 // 5v5 skirmish teams by hero key. Heroes outside both teams stay neutral:
@@ -456,12 +467,23 @@ export function damageHero(id, amount) {
   return true;
 }
 
-// Ranged-attack projectiles: small glowing spheres homing in on the victim's
-// current position. Purely procedural — no model files involved.
+// Ranged-attack projectiles: small glowing spheres for the procedural roster,
+// or sprite frames decoded from Dota VPCF particles for Batch 3 heroes.
 const _projectiles = [];
 
 export function heroProjectiles() {
   return [..._projectiles];
+}
+
+function _alignVpcfTrail(mesh, dir) {
+  const trail = mesh.userData.vpcfTrail;
+  if (!camera || !trail) return;
+  const world = mesh.getWorldPosition(new THREE.Vector3());
+  const ahead = world.clone().project(camera);
+  const behind = world.clone().addScaledVector(dir, -1).project(camera);
+  const dx = behind.x - ahead.x, dy = behind.y - ahead.y;
+  if (Math.abs(dx) + Math.abs(dy) < 1e-5) return;
+  trail.material.rotation = Math.atan2(-dx, dy);
 }
 
 function _fireProjectile(attacker, victim, damage) {
@@ -471,16 +493,63 @@ function _fireProjectile(attacker, victim, damage) {
     return;
   }
   const config = heroConfig(attacker.key);
-  const geo = new THREE.SphereGeometry(0.16, 10, 8);
-  const mat = new THREE.MeshBasicMaterial();
-  mat.color = new THREE.Color(HERO_TEAM_COLORS[attacker.team] ?? 0xffffff);
-  mat.transparent = true;
-  mat.depthWrite = false;
-  const mesh = new THREE.Mesh(geo, mat);
+  const particleTexture = vpcfTexture(config.projectileParticle);
+  let mesh;
+  if (config.projectileModel) {
+    mesh = new THREE.Group();
+    attachVpcfModel(mesh, config.projectileModel, 0.45);
+    if (particleTexture) {
+      const trail = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: particleTexture, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false,
+        blending: THREE.AdditiveBlending,
+      }));
+      trail.scale.setScalar(0.55);
+      trail.position.z = -0.7;
+      mesh.add(trail);
+    }
+  } else if (particleTexture) {
+    const tint = config.projectileColor ?? 0xffffff;
+    mesh = new THREE.Group();
+    const flareTexture = vpcfTexture(config.projectileFlare);
+    if (flareTexture) {
+      const flare = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: flareTexture, color: tint, transparent: true, opacity: 0.72,
+        depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
+      }));
+      flare.scale.setScalar(1.5);
+      flare.raycast = () => {};
+      mesh.add(flare);
+    }
+    // The VPCF trail texture is already a whole comet: a bright head about a
+    // third up from the bottom and a fading tail above it. Anchor the sprite
+    // there and let material rotation stream it behind the shot.
+    const comet = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: particleTexture, color: tint, transparent: true, opacity: 1,
+      depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
+    }));
+    comet.center.set(0.5, 0.3);
+    comet.scale.set(1.8, 3.8, 1);
+    comet.raycast = () => {};
+    mesh.add(comet);
+    mesh.userData.vpcfTrail = comet;
+  } else {
+    const mat = new THREE.MeshBasicMaterial();
+    mat.color = new THREE.Color(HERO_TEAM_COLORS[attacker.team] ?? 0xffffff);
+    mat.transparent = true;
+    mat.depthWrite = false;
+    mesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mat);
+  }
   mesh.position.copy(attacker.root.position);
   mesh.position.y = 1.6;
   mesh.userData.pickable = false;
   parent.add(mesh);
+  if (mesh.userData.vpcfTrail) {
+    _alignVpcfTrail(mesh, new THREE.Vector3(
+      victim.root.position.x - mesh.position.x,
+      1.2 - mesh.position.y,
+      victim.root.position.z - mesh.position.z,
+    ).normalize());
+  }
   _projectiles.push({
     mesh, victimId: victim.id, damage,
     speed: config.projectileSpeed || HERO_DEFAULTS.projectileSpeed,
@@ -513,6 +582,11 @@ function _tickProjectiles(deltaTime) {
     proj.mesh.position.x += (dx / distance) * step;
     proj.mesh.position.y += (dy / distance) * step;
     proj.mesh.position.z += (dz / distance) * step;
+    const dir = new THREE.Vector3(dx / distance, dy / distance, dz / distance);
+    if (proj.mesh.isGroup) {
+      proj.mesh.lookAt(target.x, 1.2, target.z);
+    }
+    _alignVpcfTrail(proj.mesh, dir);
   }
 }
 
