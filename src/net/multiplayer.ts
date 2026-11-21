@@ -67,6 +67,7 @@ export let _netTransport: 'webtransport' | 'websocket' | null = null;
 let _lastSnapshotTick = 0;
 let _lastDeltaTick = 0;
 let _selectedMap: any = null;
+let _skirmishCards: MapCard[] = [];
 let _selectedLobby: any = null;
 let _multiplayerLobbyUI: ReturnType<typeof mountMultiplayerLobby> | null = null;
 
@@ -782,15 +783,16 @@ function _injectSkirmishUI(): void {
   overlay.innerHTML = [
     '<div class="webTransport-panel webTransport-panel-skirmish mp-shell">',
     '<div id="skirmish-step-maps">',
-    '<header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>SKIRMISH</small></span><h1>SELECT BATTLEFIELD</h1><span class="mp-session">OFFLINE</span></header>',
+    '<header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>SINGLE PLAYER</small></span><h1>SELECT BATTLEFIELD</h1><span class="mp-session">OFFLINE</span></header>',
     '<div class="webTransport-map-body">',
     '<div id="skirmish-map-grid" class="webTransport-map-grid"></div>',
     '<div id="skirmish-map-detail" class="webTransport-map-detail"></div>',
     '</div>',
+    '<div style="display:flex;gap:8px;margin-top:8px"><button id="skirmish-play-btn" class="webTransport-button webTransport-play">PLAY ›</button></div>',
     '<div style="display:flex;gap:8px;margin-top:8px"><button id="skirmish-back-btn" class="webTransport-button webTransport-offline">‹ BACK</button></div>',
     '</div>',
     '<div id="skirmish-step-slots" style="display:none">',
-    '<header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>SKIRMISH</small></span><h1>SKIRMISH SETUP</h1><span class="mp-session">OFFLINE</span></header>',
+    '<header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>SINGLE PLAYER</small></span><h1>SKIRMISH SETUP</h1><span class="mp-session">OFFLINE</span></header>',
     '<div class="mp-columns">',
     '<section class="mp-left"><div class="mp-metal mp-list-frame"><h2 class="mp-tab">Players List</h2><div id="skirmish-slot-panel" class="mp-inset"></div></div>',
     '<footer class="mp-parchment"><div id="skirmish-actions"></div><p id="skirmish-slots-status"></p></footer>',
@@ -823,6 +825,8 @@ function _injectSkirmishUI(): void {
     '#skirmish-step-slots .mp-right { gap:10px; }',
     '#skirmish-map-preview { display:flex; align-items:center; justify-content:center; aspect-ratio:1; border-radius:2px; overflow:hidden; font-size:10px; letter-spacing:.15em; color:#817e6e; }',
     '#skirmish-map-preview img { width:100%; height:100%; object-fit:cover; filter:grayscale(.75) contrast(1.15); }',
+    '#skirmish-panel .webTransport-play { border-color:rgba(120,220,130,0.55); color:#7de07d; background:rgba(80,200,120,0.12); }',
+    '#skirmish-panel .webTransport-play:hover { background:rgba(80,200,120,0.28); }',
   ].join(' ');
   document.head.appendChild(style);
   document.body.appendChild(overlay);
@@ -836,6 +840,12 @@ function _injectSkirmishUI(): void {
     maps.addEventListener('click', () => { _showSkirmishStep('maps'); });
     skirmishActions.append(start, maps);
   }
+  document.getElementById('skirmish-play-btn')?.addEventListener('click', () => {
+    if (!_skirmishCards.length) return;
+    const selectedKey = _selectedMap ? _selectedMap.path : 'arena';
+    const card = _skirmishCards.find((c) => (c.path || 'arena') === selectedKey) || defaultSkirmishMap(_skirmishCards);
+    if (card) _openSkirmishSlots(card);
+  });
   document.getElementById('skirmish-back-btn')?.addEventListener('click', () => {
     hideSkirmishPanel();
     if (window.__grimcraftShowMainMenu) {
@@ -1100,6 +1110,9 @@ function _buildMapGrid(gridId = 'webTransport-map-grid', detailId = 'webTranspor
 }
 
 function _buildMapGridEntries(grid: HTMLElement, detail: HTMLElement, cards: MapCard[]): void {
+  if (grid.id === 'skirmish-map-grid') {
+    _skirmishCards = cards;
+  }
   if (!_selectedMap) {
     const def = defaultSkirmishMap(cards);
     if (def) {

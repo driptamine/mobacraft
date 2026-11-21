@@ -9,14 +9,14 @@ describe('startup main menu', () => {
   it('includes the standalone balance editor in the menu', () => {
     assert.deepEqual(
       MENU_ITEMS.map((item) => item.label),
-      ['Campaign', 'Skirmish', 'Multi-player', 'Army Painter', 'Balance Editor', 'Settings', 'Credits'],
+      ['Single Player', 'Multi-player', 'Army Painter', 'Balance Editor', 'Settings', 'Credits'],
     );
   });
 
   it('routes skirmish and multi-player to live screens, the rest to stubs', () => {
     assert.equal(screenFor('skirmish'), 'skirmish');
     assert.equal(screenFor('multiplayer'), 'multiplayer');
-    for (const id of ['campaign', 'army-painter', 'settings', 'credits']) {
+    for (const id of ['army-painter', 'settings', 'credits']) {
       assert.equal(screenFor(id), 'stub');
     }
   });

@@ -83,32 +83,33 @@ describe('map selection menu', () => {
     assert.deepEqual(previewState(null), { kind: 'empty' });
   });
 
-  it('skirmishMapCards shows Default Arena, Doom Spiral and Dota while other SGB maps stay hidden', () => {
+  it('skirmishMapCards shows Default Arena and Dota while SGB maps stay hidden', () => {
     const doom = { path: '/maps/4p_doom_spiral/4p_doom_spiral.sgb', url: 'd', name: 'Doom Spiral', players: 4, previewUrl: null };
     const builtin = [{ path: '/maps/a.sgb', url: 'u', name: 'a', players: 4, previewUrl: null }, doom];
     const cards = skirmishMapCards(builtin);
     assert.deepEqual(cards, [
-      { path: null, url: null, name: 'Default Arena', players: null, previewUrl: null }, doom, dota,
+      { path: null, url: null, name: 'Default Arena', players: null, previewUrl: null }, dota,
     ]);
   });
 
-  it('skirmishMapCards keeps Default Arena available when Doom Spiral is unavailable', () => {
+  it('skirmishMapCards keeps Default Arena and Dota available when no maps ship', () => {
     assert.deepEqual(skirmishMapCards([]), [
       { path: null, url: null, name: 'Default Arena', players: null, previewUrl: null }, dota,
     ]);
   });
 
-  it('defaultSkirmishMap preselects 4p_doom_spiral when shipped', () => {
+  it('defaultSkirmishMap preselects Dota 2 when shipped', () => {
     const cards = skirmishMapCards([
       { path: '/maps/4p_doom_spiral/4p_doom_spiral.sgb', url: 'd', name: 'doom', players: 4, previewUrl: null },
       { path: '/maps/6p_alvarus/6p_alvarus.sgb', url: 'a', name: 'alvarus', players: 6, previewUrl: null },
     ]);
-    assert.equal(defaultSkirmishMap(cards)?.path, '/maps/4p_doom_spiral/4p_doom_spiral.sgb');
-    assert.equal(defaultSkirmishMap(skirmishMapCards([])), null);
+    assert.equal(defaultSkirmishMap(cards)?.path, '/maps/dotamap-game/map.json');
+    assert.equal(defaultSkirmishMap(skirmishMapCards([]))?.path, '/maps/dotamap-game/map.json');
     assert.equal(defaultSkirmishMap([]), null);
+    assert.equal(defaultSkirmishMap(null), null);
   });
 
-  it('skirmish grid defaults the selection to doom spiral', () => {
+  it('skirmish grid defaults the selection to dota 2', () => {
     const src = fs.readFileSync(path.join(root, 'src/net/multiplayer.ts'), 'utf8');
     const grid = src.slice(src.indexOf('function _buildMapGrid'), src.indexOf('function _setConnectOverlay'));
     assert.ok(grid.includes('defaultSkirmishMap(cards)'), 'grid consults the default');
@@ -138,9 +139,7 @@ describe('map selection menu', () => {
       ] };
     };
     resetMapManifestForTests();
-    assert.deepEqual(await listMaps(stubFetch), [{
-      path: '/maps/4p_doom_spiral/4p_doom_spiral.sgb', url: '/maps/4p_doom_spiral/4p_doom_spiral.sgb', name: 'Doom Spiral', players: 4, previewUrl: '/maps/4p_doom_spiral/4p_doom_spiral_icon_custom.png',
-    }, dota]);
+    assert.deepEqual(await listMaps(stubFetch), [dota], 'doom spiral stays hidden, dota is appended');
     resetMapManifestForTests();
     assert.deepEqual(await listMaps(async () => ({ ok: false, status: 404 })), [dota], 'failed manifest means no maps, not a crash');
   });

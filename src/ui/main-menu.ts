@@ -8,8 +8,7 @@ import { lightingMode, setLightingMode, shadowsEnabled, setShadowsEnabled } from
 import { modelSource, setModelSource, MODEL_SOURCE_PROCEDURAL, MODEL_SOURCE_GLB } from '../render/model-source.js';
 
 export const MENU_ITEMS = [
-  { id: 'campaign', label: 'Campaign' },
-  { id: 'skirmish', label: 'Skirmish' },
+  { id: 'skirmish', label: 'Single Player' },
   { id: 'multiplayer', label: 'Multi-player' },
   { id: 'army-painter', label: 'Army Painter' },
   { id: 'balance', label: 'Balance Editor' },

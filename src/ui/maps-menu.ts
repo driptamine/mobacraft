@@ -1,13 +1,12 @@
 import { mapFileUrl, fetchMapJson } from '../maps/map-source.js';
-import { isDoomSpiral } from '../maps/doom-spiral.js';
 import { DOTA_MAP_KEY, isDotaMap } from '../maps/dota-map-layout.js';
 import { DEFAULT_CAMERA_ALPHA, setInitialCameraAlpha } from '../render/camera-zoom.js';
 
 // Temporary SGB restriction; the built-in grid arena remains available.
-export const DOOM_SPIRAL_ONLY = true;
+export const DOTA_ONLY = true;
 
 function visibleMaps<T extends { path: string | null }>(entries: T[]): T[] {
-  return DOOM_SPIRAL_ONLY ? entries.filter((entry) => entry.path && (isDoomSpiral(entry.path) || isDotaMap(entry.path))) : entries;
+  return DOTA_ONLY ? entries.filter((entry) => entry.path && isDotaMap(entry.path)) : entries;
 }
 
 function withDotaMap(entries: MapEntry[]): MapEntry[] {
@@ -96,9 +95,9 @@ export function skirmishMapCards(builtin: MapEntry[] = listBuiltinMaps()): MapCa
   ];
 }
 
-// Skirmish preselects Doom Spiral when available.
+// Skirmish preselects Dota 2 when available.
 export function defaultSkirmishMap(cards?: MapCard[] | null): MapCard | null {
-  return (cards || []).find((c) => c.path && /doom.?spiral/i.test(c.path)) || null;
+  return (cards || []).find((c) => c.path && isDotaMap(c.path)) || null;
 }
 
 export function previewState(entry: MapEntry | MapCard | null): { kind: 'image'; url: string } | { kind: 'empty' } {

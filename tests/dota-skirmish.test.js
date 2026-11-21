@@ -35,10 +35,10 @@ function fixture() {
   return { world, bases };
 }
 
-test('Skirmish includes Dota once alongside Arena and Doom Spiral', () => {
+test('Skirmish includes Dota once alongside Arena', () => {
   const doom = { path: '/maps/4p_doom_spiral/4p_doom_spiral.sgb', url: 'doom', name: 'Doom', players: 4, previewUrl: null };
   const cards = skirmishMapCards([doom]);
-  assert.deepEqual(cards.map(c => c.name), ['Default Arena', 'Doom', 'Dota 2']);
+  assert.deepEqual(cards.map(c => c.name), ['Default Arena', 'Dota 2']);
   assert.equal(skirmishMapCards(cards.filter(c => c.path)).filter(c => isDotaMap(c.path)).length, 1);
   assert.equal(layoutFor(DOTA_MAP_KEY).positions.length, 2);
   assert.equal(boundsFor(DOTA_MAP_KEY), 280);

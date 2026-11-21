@@ -68,6 +68,12 @@ describe('skirmish entry', () => {
     assert.ok(builder.length > 0, 'skirmish markup lives in its own builder');
     assert.ok(builder.includes('skirmish-map-grid'), 'panel has a map list');
     assert.ok(builder.includes('START BATTLE'), 'panel starts the battle');
+    assert.ok(builder.includes('skirmish-play-btn'), 'map list has a PLAY button');
+    assert.ok(
+      builder.indexOf('skirmish-play-btn') < builder.indexOf('skirmish-back-btn'),
+      'PLAY sits above BACK',
+    );
+    assert.ok(builder.includes('webTransport-play'), 'PLAY button is green');
     for (const multiplayerControl of ['webTransport-server-list', 'wt-connect-btn', 'webTransport-url']) {
       assert.ok(
         !builder.includes(multiplayerControl),
