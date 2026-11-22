@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { camera } from '../core/scene.js';
 import { disposeObj } from '../render/three-helpers.js';
 import type { ShotShape, ShotStyle } from './hero-kits.js';
+import { createVpcfComet } from './vpcf-comet.js';
 import { vpcfTexture } from './vpcf-textures.js';
 import { attachVpcfModel } from './vpcf-models.js';
 
@@ -44,25 +45,6 @@ function piece(root: THREE.Group, geometry: THREE.BufferGeometry, color: THREE.C
   return mesh;
 }
 
-const _trailWorld = new THREE.Vector3();
-const _trailAhead = new THREE.Vector3();
-const _trailBehind = new THREE.Vector3();
-
-// VPCF trail textures are teardrops: the bright core sits near the bottom.
-// One sprite anchored there follows the projectile, and material rotation
-// points the texture's own tail along the screen-space flight direction.
-function alignVpcfTrail(head: THREE.Group, velocity: THREE.Vector3): void {
-  const trail = head.userData.vpcfTrail as THREE.Sprite | undefined;
-  if (!trail || !camera) return;
-  head.getWorldPosition(_trailWorld);
-  _trailAhead.copy(_trailWorld).project(camera);
-  _trailBehind.copy(_trailWorld).addScaledVector(velocity, -1).project(camera);
-  const dx = _trailBehind.x - _trailAhead.x;
-  const dy = _trailBehind.y - _trailAhead.y;
-  if (Math.abs(dx) + Math.abs(dy) < 1e-5) return;
-  (trail.material as THREE.SpriteMaterial).rotation = Math.atan2(-dx, dy);
-}
-
 function projectileHead(style: ShotStyle) {
   const head = new THREE.Group(), { shape, color } = style;
   const highlight = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .63);
@@ -85,35 +67,8 @@ function projectileHead(style: ShotStyle) {
     return head;
   }
   if (style.spriteOnly) {
-    // The child VPCFs use aircraft_blue as the glow around the shot. Draw the
-    // decoded flare once at the head; no procedural halo.
-    const flareTexture = vpcfTexture(style.flare);
-    if (flareTexture) {
-      const flare = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: flareTexture, color, transparent: true, opacity: .72, toneMapped: false,
-        blending: THREE.AdditiveBlending, depthWrite: false,
-      }));
-      flare.scale.setScalar(1.5);
-      flare.raycast = () => {};
-      head.add(flare);
-    }
-    // The C_OP_RenderTrails texture already contains the whole comet: a bright
-    // core and a fading tail. Anchor the sprite at the core and let the decoded
-    // VPCF texture be the projectile, with no fabricated trail segments.
-    const texture = vpcfTexture(style.particle);
-    if (texture) {
-      const comet = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: texture, color, transparent: true, opacity: 1, toneMapped: false,
-        blending: THREE.AdditiveBlending, depthWrite: false,
-      }));
-      // Anchor at the bright core (~30% up the texture) so the head sits on
-      // the projectile and only the faint nose pokes forward.
-      comet.center.set(.5, .3);
-      comet.scale.set(1.8, 3.8, 1);
-      comet.raycast = () => {};
-      head.add(comet);
-      head.userData.vpcfTrail = comet;
-    }
+    // The VPCF comet (trail ribbon, flare and child emitters) is created in
+    // createHeroProjectile, where it can follow the projectile in world space.
     return head;
   }
   const sprite = vpcfTexture(style.particle);
@@ -191,61 +146,6 @@ export function disposeShotVisual(root: THREE.Group): void {
   disposeObj(root, true);
 }
 
-interface VpcfFleck {
-  sprite: THREE.Sprite;
-  born: number;
-  life: number;
-  base: number;
-  at: THREE.Vector3;
-}
-
-// The trail child VPCF emits fleks3 sprites behind the projectile. Reuse the
-// decoded frames as a small pool instead of procedurally shaped shards.
-function vpcfFlecks(name: string | undefined, color: number) {
-  const texture = vpcfTexture(name);
-  if (!texture) return null;
-  const group = new THREE.Group();
-  group.name = 'projectile-flecks';
-  const flecks: VpcfFleck[] = [];
-  for (let i = 0; i < 12; i++) {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: texture, color, transparent: true, opacity: 0, toneMapped: false,
-      blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
-    sprite.visible = false;
-    sprite.raycast = () => {};
-    group.add(sprite);
-    flecks.push({ sprite, born: -1, life: .34, base: .16 + (i % 4) * .035, at: new THREE.Vector3() });
-  }
-  let cursor = 0, timer = 0;
-  return { group, update(dt: number, age: number, at: THREE.Vector3) {
-    timer += dt;
-    if (timer >= .05) {
-      timer = 0;
-      const fleck = flecks[cursor];
-      cursor = (cursor + 1) % flecks.length;
-      fleck.born = age;
-      fleck.at.copy(at);
-      fleck.at.x += (Math.random() - .5) * .26;
-      fleck.at.y += (Math.random() - .5) * .26;
-      fleck.at.z += (Math.random() - .5) * .26;
-      fleck.sprite.visible = true;
-    }
-    for (const fleck of flecks) {
-      if (fleck.born < 0) continue;
-      const t = (age - fleck.born) / fleck.life;
-      if (t >= 1) {
-        fleck.born = -1;
-        fleck.sprite.visible = false;
-        continue;
-      }
-      fleck.sprite.position.copy(fleck.at);
-      fleck.sprite.scale.setScalar(fleck.base * (1 + t * .5));
-      fleck.sprite.material.opacity = .72 * (1 - t);
-    }
-  } };
-}
-
 // The launch child VPCF puffs smoke3b at the caster's hand.
 function vpcfLaunch(name: string | undefined, color: number, at: THREE.Vector3) {
   const texture = vpcfTexture(name);
@@ -278,9 +178,20 @@ export function createHeroProjectile(from: THREE.Vector3, aim: THREE.Vector3, st
     root.add(trail);
   }
   root.add(head);
-  const flecks = style.spriteOnly ? vpcfFlecks(style.trail, style.color) : null;
-  if (flecks) root.add(flecks.group);
   const spawn = visualFrom.clone(), position = from.clone(), end = aim.clone();
+  const direction = new THREE.Vector3().subVectors(aim, spawn).normalize();
+  const comet = style.spriteOnly ? createVpcfComet({
+    ribbon: style.particle,
+    flare: style.flare,
+    fleck: style.trail,
+    smoke: style.launch,
+    color: style.color,
+    camera,
+  }) : null;
+  if (comet) {
+    root.add(comet.group);
+    comet.update(0, spawn, direction);
+  }
   const launch = style.spriteOnly ? vpcfLaunch(style.launch, style.color, spawn) : null;
   if (launch) root.add(launch.sprite);
   const offset = spawn.clone().sub(position);
@@ -295,7 +206,6 @@ export function createHeroProjectile(from: THREE.Vector3, aim: THREE.Vector3, st
   let age = 0, sampleTime = 0, cursor = 0, count = 0, travelled = 0;
   head.position.copy(spawn);
   head.lookAt(aim);
-  alignVpcfTrail(head, new THREE.Vector3().subVectors(aim, spawn).normalize());
 
   return { root, duration, advance(dt: number, target: THREE.Vector3 | null) {
     if (target) end.copy(target);
@@ -311,8 +221,7 @@ export function createHeroProjectile(from: THREE.Vector3, aim: THREE.Vector3, st
     head.position.copy(visual);
     head.lookAt(visual.clone().add(velocity));
     head.rotateZ(age * profile.spin);
-    alignVpcfTrail(head, velocity);
-    flecks?.update(dt, age, visual);
+    comet?.update(dt, visual, velocity);
     if (launch) {
       const t = Math.min(1, age / launch.life);
       launch.sprite.scale.setScalar(.6 + .9 * t);

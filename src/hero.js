@@ -14,6 +14,7 @@ import { loadGltf, instantiateGltf } from './gltf-models.js';
 import { mkGroup, mkDisc, mkTorus } from './three-helpers.js';
 import { vpcfTexture } from './heroes/vpcf-textures.js';
 import { attachVpcfModel } from './heroes/vpcf-models.js';
+import { createVpcfComet } from './heroes/vpcf-comet.js';
 
 export const HERO_ARRIVE_RADIUS = 0.35;
 
@@ -60,7 +61,7 @@ export const HERO_BATCH_3 = ['mirana', 'lich'];
 
 const BATCH3_CONFIGS = {
   mirana: { title: 'Mirana', model: 'batches/3/final/mirana-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.55, speed: 7, attackKind: 'ranged', attackRange: 15, attackName: 'attack_anim', deathName: 'death', damage: 30, hp: 460, cooldown: 1.4, projectileSpeed: 46, projectileParticle: 'beam_smoke', projectileModel: 'mirana_arrow' },
-  lich: { title: 'Lich', model: 'batches/3/final/lich-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.5, speed: 7, attackKind: 'ranged', attackRange: 14, attackName: 'attack1_anim', deathName: 'death', damage: 26, hp: 520, cooldown: 1.5, projectileSpeed: 34, projectileParticle: 'lich_sparks', projectileFlare: 'lich_flare', projectileColor: 0x70e1f9 },
+  lich: { title: 'Lich', model: 'batches/3/final/lich-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.5, speed: 7, attackKind: 'ranged', attackRange: 14, attackName: 'attack1_anim', deathName: 'death', damage: 26, hp: 520, cooldown: 1.5, projectileSpeed: 34, projectileParticle: 'lich_sparks', projectileFlare: 'lich_flare', projectileTrail: 'lich_fleck', projectileSmoke: 'lich_smoke', projectileColor: 0x70e1f9 },
 };
 
 // Heroes loaded automatically at boot. The rest of the roster stays
@@ -166,7 +167,7 @@ export function despawnHero(id = 'axe') {
 export function despawnAllHeroes() {
   [..._active.keys()].forEach((id) => despawnHero(id));
   for (const proj of _projectiles) {
-    proj.mesh.parent?.remove(proj.mesh);
+    _removeProjectile(proj);
   }
   _projectiles.length = 0;
   _teamGameEnded = false;
@@ -475,15 +476,9 @@ export function heroProjectiles() {
   return [..._projectiles];
 }
 
-function _alignVpcfTrail(mesh, dir) {
-  const trail = mesh.userData.vpcfTrail;
-  if (!camera || !trail) return;
-  const world = mesh.getWorldPosition(new THREE.Vector3());
-  const ahead = world.clone().project(camera);
-  const behind = world.clone().addScaledVector(dir, -1).project(camera);
-  const dx = behind.x - ahead.x, dy = behind.y - ahead.y;
-  if (Math.abs(dx) + Math.abs(dy) < 1e-5) return;
-  trail.material.rotation = Math.atan2(-dx, dy);
+function _removeProjectile(proj) {
+  proj.mesh.parent?.remove(proj.mesh);
+  proj.comet?.dispose();
 }
 
 function _fireProjectile(attacker, victim, damage) {
@@ -494,7 +489,7 @@ function _fireProjectile(attacker, victim, damage) {
   }
   const config = heroConfig(attacker.key);
   const particleTexture = vpcfTexture(config.projectileParticle);
-  let mesh;
+  let mesh, comet = null;
   if (config.projectileModel) {
     mesh = new THREE.Group();
     attachVpcfModel(mesh, config.projectileModel, 0.45);
@@ -508,30 +503,26 @@ function _fireProjectile(attacker, victim, damage) {
       mesh.add(trail);
     }
   } else if (particleTexture) {
-    const tint = config.projectileColor ?? 0xffffff;
     mesh = new THREE.Group();
-    const flareTexture = vpcfTexture(config.projectileFlare);
-    if (flareTexture) {
-      const flare = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: flareTexture, color: tint, transparent: true, opacity: 0.72,
-        depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
-      }));
-      flare.scale.setScalar(1.5);
-      flare.raycast = () => {};
-      mesh.add(flare);
+    // Port of the VPCF renderer: trail ribbon plus aircraft_blue, fleks3 and
+    // smoke3b child emitters, all using the decoded Dota textures.
+    comet = createVpcfComet({
+      ribbon: config.projectileParticle,
+      flare: config.projectileFlare,
+      fleck: config.projectileTrail,
+      smoke: config.projectileSmoke,
+      color: config.projectileColor ?? 0xffffff,
+      camera,
+    });
+    if (comet) {
+      parent.add(comet.group);
+    } else {
+      const mat = new THREE.MeshBasicMaterial();
+      mat.color = new THREE.Color(HERO_TEAM_COLORS[attacker.team] ?? 0xffffff);
+      mat.transparent = true;
+      mat.depthWrite = false;
+      mesh.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mat));
     }
-    // The VPCF trail texture is already a whole comet: a bright head about a
-    // third up from the bottom and a fading tail above it. Anchor the sprite
-    // there and let material rotation stream it behind the shot.
-    const comet = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: particleTexture, color: tint, transparent: true, opacity: 1,
-      depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
-    }));
-    comet.center.set(0.5, 0.3);
-    comet.scale.set(1.8, 3.8, 1);
-    comet.raycast = () => {};
-    mesh.add(comet);
-    mesh.userData.vpcfTrail = comet;
   } else {
     const mat = new THREE.MeshBasicMaterial();
     mat.color = new THREE.Color(HERO_TEAM_COLORS[attacker.team] ?? 0xffffff);
@@ -543,15 +534,14 @@ function _fireProjectile(attacker, victim, damage) {
   mesh.position.y = 1.6;
   mesh.userData.pickable = false;
   parent.add(mesh);
-  if (mesh.userData.vpcfTrail) {
-    _alignVpcfTrail(mesh, new THREE.Vector3(
-      victim.root.position.x - mesh.position.x,
-      1.2 - mesh.position.y,
-      victim.root.position.z - mesh.position.z,
-    ).normalize());
-  }
+  const dir = new THREE.Vector3(
+    victim.root.position.x - mesh.position.x,
+    1.2 - mesh.position.y,
+    victim.root.position.z - mesh.position.z,
+  ).normalize();
+  comet?.update(0, mesh.position, dir);
   _projectiles.push({
-    mesh, victimId: victim.id, damage,
+    mesh, comet, victimId: victim.id, damage,
     speed: config.projectileSpeed || HERO_DEFAULTS.projectileSpeed,
     life: 5,
   });
@@ -563,7 +553,7 @@ function _tickProjectiles(deltaTime) {
     const victim = _active.get(proj.victimId);
     proj.life -= deltaTime;
     if (!victim || !victim.alive || proj.life <= 0) {
-      proj.mesh.parent?.remove(proj.mesh);
+      _removeProjectile(proj);
       _projectiles.splice(i, 1);
       continue;
     }
@@ -574,7 +564,7 @@ function _tickProjectiles(deltaTime) {
     const distance = Math.hypot(dx, dy, dz);
     if (distance <= 0.9) {
       damageHero(proj.victimId, proj.damage);
-      proj.mesh.parent?.remove(proj.mesh);
+      _removeProjectile(proj);
       _projectiles.splice(i, 1);
       continue;
     }
@@ -586,7 +576,7 @@ function _tickProjectiles(deltaTime) {
     if (proj.mesh.isGroup) {
       proj.mesh.lookAt(target.x, 1.2, target.z);
     }
-    _alignVpcfTrail(proj.mesh, dir);
+    proj.comet?.update(deltaTime, proj.mesh.position, dir);
   }
 }
 
