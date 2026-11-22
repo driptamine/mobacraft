@@ -66,11 +66,14 @@ describe('startup main menu', () => {
     );
   });
 
-  it('donate button sits top-left and reveals the patreon link', () => {
+  it('donate button sits above the menu list and reveals the patreon link', () => {
     const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
     const src = fs.readFileSync(path.join(root, 'src/ui/main-menu.ts'), 'utf8');
     assert.ok(src.includes('id="main-menu-donate"'), 'donate button exists');
-    assert.ok(src.includes('top:16px; left:16px'), 'donate button sits top-left');
+    assert.ok(
+      src.indexOf('id="main-menu-donate"') < src.indexOf('id="main-menu-list"'),
+      'donate button sits above the menu list',
+    );
     assert.ok(src.includes('https://patreon.com/driptamine'), 'donate reveals the patreon link');
     assert.ok(src.includes('target="_blank"'), 'patreon link opens in a new tab');
   });

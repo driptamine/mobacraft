@@ -334,10 +334,10 @@ export async function injectMainMenu(): Promise<void> {
     '<div class="main-menu-side">',
     '<div class="main-menu-title">GRIMCRAFT</div>',
     '<div class="main-menu-art">200 × 200</div>',
+    '<button id="main-menu-donate" class="main-menu-btn main-menu-donate" type="button">♥ DONATE</button>',
+    '<div id="main-menu-donate-popup" class="main-menu-donate-popup" style="display:none"><a href="https://patreon.com/driptamine" target="_blank" rel="noopener">patreon.com/driptamine</a></div>',
     '<div id="main-menu-list" class="main-menu-list"></div>',
     '</div>',
-    '<button id="main-menu-donate" class="main-menu-donate" type="button">♥ DONATE</button>',
-    '<div id="main-menu-donate-popup" class="main-menu-donate-popup" style="display:none"><a href="https://patreon.com/driptamine" target="_blank" rel="noopener">patreon.com/driptamine</a></div>',
   ].join('');
   const style = document.createElement('style');
   style.textContent = [
@@ -350,10 +350,10 @@ export async function injectMainMenu(): Promise<void> {
     '.main-menu-btn:hover { background:rgba(80,200,255,0.18); }',
     '.main-menu-stub-title { font-size:14px; letter-spacing:.2em; color:#ffc850; text-align:center; margin-top:4px; }',
     '.main-menu-stub-note { font-size:9px; letter-spacing:.2em; color:rgba(255,255,255,0.5); text-align:center; margin-bottom:6px; }',
-    '.main-menu-donate { position:absolute; top:16px; left:16px; padding:8px 14px; background:rgba(255,200,80,0.1); border:1px solid rgba(255,200,80,0.5); color:#ffd97a; font-family:\'Courier New\',monospace; font-size:11px; letter-spacing:.15em; cursor:pointer; }',
-    '.main-menu-donate:hover { background:rgba(255,200,80,0.22); }',
-    '.main-menu-donate-popup { position:absolute; top:56px; left:16px; padding:10px 14px; background:rgba(10,18,35,0.97); border:1px solid rgba(255,200,80,0.5); font-family:\'Courier New\',monospace; font-size:12px; letter-spacing:.1em; }',
-    '.main-menu-donate-popup a { color:#ffd97a; text-decoration:none; }',
+    '.main-menu-donate { background:rgba(255,80,80,0.12); border-color:rgba(255,90,90,0.55); color:#ff8a8a; }',
+    '.main-menu-donate:hover { background:rgba(255,80,80,0.28); }',
+    '.main-menu-donate-popup { margin:8px 0; padding:10px; text-align:center; background:rgba(20,8,10,0.9); border:1px solid rgba(255,90,90,0.55); font-family:\'Courier New\',monospace; font-size:12px; letter-spacing:.1em; }',
+    '.main-menu-donate-popup a { color:#ff8a8a; text-decoration:none; }',
     '.main-menu-donate-popup a:hover { text-decoration:underline; }',
     '.main-menu-btn.main-menu-btn--value-loading { animation:mm-skel-pulse 1.2s ease-in-out infinite; }',
     '@keyframes mm-skel-pulse { 0%,100% { opacity:.45; } 50% { opacity:1; } }',
