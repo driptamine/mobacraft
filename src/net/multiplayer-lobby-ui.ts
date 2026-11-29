@@ -1,4 +1,4 @@
-import { capacityLabel, createLobby, lobbySlots, setLobbySlot, type Lobby, type LobbyPlayer } from './lobbies.js';
+import { capacityLabel, createLobby, lobbySlots, randomLobbyTeam, setLobbySlot, TEAM_MODES, type Lobby, type LobbyPlayer, type TeamMode } from './lobbies.js';
 import { serverIdFromPath, setServerRoute } from './server-route.js';
 import { fetchOnlineLobbies, createOnlineLobby } from './lobby-api.js';
 import { makeLocalMatch, type LocalMatchConfig } from '../core/local-match.js';
@@ -23,6 +23,7 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
   joinOnline: (lobby: Lobby, username: string) => Promise<void>;
   leaveOnline: () => void;
   startOnline: (computers: Array<{faction: string; team: number; difficulty?: string; hero?: string}>, balanceMod?: BalanceMod) => void;
+  teamOnline: (team: number) => void;
   factionOnline: (faction: string) => void;
   heroOnline: (hero: string) => void;
 }): { reset: () => void; onlineLobby: (lobby: Lobby, playerId: number | null) => void; status: (message: string) => void } {
@@ -37,7 +38,7 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
       </section>
       <aside class="mp-right">
         <section class="mp-metal mp-map-panel"><h2 id="mp-map-title" class="mp-map-title"></h2><div class="mp-map-content"><div><div class="mp-map-stats"><span>Max Players: <b id="mp-max-players"></b></span><span>Map Size: <b id="mp-map-size"></b></span></div><p id="mp-map-description" class="mp-inset"></p></div><div id="mp-preview" class="mp-inset"></div></div></section>
-        <section class="mp-metal mp-options"><div class="mp-inset"><div><h3>Game Options</h3><dl><dt>AI difficulty</dt><dd>Per Computer slot</dd><dt>Starting resources</dt><dd>Standard</dd><dt>Lock teams</dt><dd>Yes</dd><dt>Enable cheats</dt><dd>No</dd><dt>Starting location</dt><dd>Fixed</dd><dt>Game speed</dt><dd>Normal</dd><dt>Resource Sharing</dt><dd>No</dd><dt>Resource Rate</dt><dd>Standard</dd></dl></div><div><h3>Game rules</h3><p>Annihilate</p><p>Control Area</p><p>Take and Hold</p></div></div></section>
+        <section class="mp-metal mp-options"><div class="mp-inset"><div><h3>Game Options</h3><dl><dt>AI difficulty</dt><dd>Per Computer slot</dd><dt>Starting resources</dt><dd>Standard</dd><dt>Teams</dt><dd id="mp-team-mode-description"></dd><dt>Enable cheats</dt><dd>No</dd><dt>Starting location</dt><dd>Fixed</dd><dt>Game speed</dt><dd>Normal</dd><dt>Resource Sharing</dt><dd>No</dd><dt>Resource Rate</dt><dd>Standard</dd></dl></div><div><h3>Game rules</h3><p>Annihilate</p><p>Control Area</p><p>Take and Hold</p></div></div></section>
         <section class="mp-metal mp-chat"><h2 class="mp-tab">Chat Area</h2><div id="mp-chat-log" class="mp-inset" role="log" aria-label="Lobby chat"></div><form id="mp-chat-form"><label class="mp-sr-only" for="mp-chat-input">Message</label><input id="mp-chat-input" autocomplete="off" maxlength="300" placeholder="Type a message…"><button type="submit">Send</button></form><span class="mp-chat-note">Local chat preview</span></section>
       </aside>
     </div>
@@ -53,6 +54,7 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
   username.value = `Player ${Math.floor(1000 + Math.random() * 9000)}`;
   let onlinePlayerId: number | null = null;
   let screen: Screen = 'servers';
+  let teamMode: TeamMode = 'player_set';
   let lobbies: Lobby[] = [];
   let selected: Lobby | null = null;
   let selectedMap: MapCard = multiplayerArena;
@@ -103,8 +105,8 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
     const name = gameName.trim() || 'My Game';
     let lobby: Lobby;
     try {
-      lobby = mode !== 'local' ? await createOnlineLobby(name, selectedMap.path || selectedMap.name, selectedMap.players || 6)
-        : createLobby({ name, map: selectedMap.name, total: selectedMap.players || 6 });
+      lobby = mode !== 'local' ? await createOnlineLobby(name, selectedMap.path || selectedMap.name, selectedMap.players || 6, teamMode)
+        : createLobby({ name, map: selectedMap.name, total: selectedMap.players || 6, teamMode });
     } catch (error) { $('#mp-hint').textContent = `Cannot create online game: ${(error as Error).message}. Check the mobacraft-go server, or choose Local Game.`; return; }
     if (lobby.id) {
       hostedRooms.add(lobby); lobbies.unshift(lobby); await open(lobby, true); return;
@@ -118,6 +120,8 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
   function renderDetail(): void {
     const card = screen === 'maps' ? selectedMap : mapFor(screen === 'lobby' ? room : selected);
     const lobby = screen === 'lobby' ? room : selected;
+    $('#mp-team-mode-description').textContent = screen === 'maps'
+      ? TEAM_MODES[teamMode] : lobby ? TEAM_MODES[lobby.team_mode ?? 'player_set'] : '—';
     $('#mp-map-title').textContent = card ? `${label(card)} (${card.players || lobby?.total || 6})` : lobby?.map || 'Select a game';
     $('#mp-max-players').textContent = String(card?.players || lobby?.total || '—');
     $('#mp-map-size').textContent = card?.path && /alvarus/i.test(card.path) ? '512 × 512' : card && !card.path ? 'Arena' : '—';
@@ -163,6 +167,21 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
     const list = $('#mp-list'); list.className = 'mp-inset mp-map-list';
     const nameRow = document.createElement('label'); nameRow.className = 'mp-game-name'; nameRow.textContent = 'Game name';
     const name = document.createElement('input'); name.id = 'mp-game-name'; name.value = gameName; name.maxLength = 64; name.addEventListener('input', () => { gameName = name.value; }); nameRow.append(name); list.append(nameRow);
+    const teamsRow = document.createElement('label');
+    teamsRow.className = 'mp-game-name';
+    teamsRow.textContent = 'Teams';
+    const teams = document.createElement('select');
+    teams.id = 'mp-team-mode';
+    for (const [value, label] of Object.entries(TEAM_MODES)) {
+      teams.add(new Option(label, value));
+    }
+    teams.value = teamMode;
+    teams.addEventListener('change', () => {
+      teamMode = teams.value === 'random' ? 'random' : 'player_set';
+      renderDetail();
+    });
+    teamsRow.append(teams);
+    list.append(teamsRow);
     for (const card of cards) {
       const row = button('', () => {
         selectedMap = card;
@@ -190,6 +209,7 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
       const note = document.createElement('div');note.textContent = `Balance: ${room.balanceMod.name} v${room.balanceMod.version} · ${room.balanceHash?.slice(0, 12) || ''}`;list.append(note);
     }
     const slots = lobbySlots(room);
+    const randomTeams = room.team_mode === 'random';
     const dota = isDotaCard(mapFor(room));
     for (let i = 0; i < room.total; i++) {
       const player = slots[i];
@@ -205,7 +225,7 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
           if (!room) return;
           setLobbySlot(room, i, control.value === 'open' ? null : {
             username: control.value === 'computer' ? `Computer ${i + 1}` : 'HOST',
-            faction: dota ? 'ig' : player?.faction || 'Space Marines', team: player?.team || (i === 0 ? 1 : 2), ping: 0,
+            faction: dota ? 'ig' : player?.faction || 'Space Marines', team: player?.team ?? (randomTeams ? randomLobbyTeam(slots.filter((_, index) => index !== i)) : (i === 0 ? 1 : 2)), ping: 0,
             ...(dota ? { hero: player?.hero || (i === 0 ? 'axe' : 'lina') } : {}),
             controller: control.value === 'computer' ? 'computer' : 'human',
           });
@@ -247,10 +267,28 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
           loadout = factionsMenu;
         }
         const team = document.createElement('select'); team.className = 'mp-team';
-        team.setAttribute('aria-label', `Team for ${player.username}`); team.disabled = !!room.id || !hosted;
-        for (const n of [1, 2]) { const option = document.createElement('option'); option.value = String(n); option.textContent = dota ? (n === 1 ? 'Radiant' : 'Dire') : `Team ${n}`; team.append(option); }
+        team.setAttribute('aria-label', `Team for ${player.username}`);
+        team.disabled = randomTeams || !!room.started ||
+          (room.id && player.controller !== 'computer' ? player.player_id !== onlinePlayerId : !hosted);
+        for (const n of [1, 2]) {
+          const option = new Option(dota ? (n === 1 ? 'Radiant' : 'Dire') : `Team ${n}`, String(n));
+          if (dota && n !== player.team && slots.some(other => other !== player && other?.team === n)) {
+            option.disabled = true;
+          }
+          team.add(option);
+        }
         team.value = String(player.team);
-        team.addEventListener('change', () => { player.team = Number(team.value); sync(); render(); });
+        team.addEventListener('change', () => {
+          const next = Number(team.value);
+          if (room?.id && player.controller !== 'computer') {
+            team.value = String(player.team);
+            options.teamOnline(next);
+          } else {
+            player.team = next;
+            sync();
+            render();
+          }
+        });
         const isReady = player.controller === 'computer' || (hosted && i === 0 && ready);
         const indicator = document.createElement('span'); indicator.className = 'mp-ready' + (isReady ? ' is-ready' : '');
         indicator.textContent = isReady ? '✓' : '·'; indicator.title = isReady ? 'Ready' : 'Not ready';

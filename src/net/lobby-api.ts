@@ -1,4 +1,4 @@
-import type { Lobby } from './lobbies.js';
+import type { Lobby, TeamMode } from './lobbies.js';
 
 export function multiplayerAPI(config = import.meta.env?.VITE_MULTIPLAYER_API_URL, location = globalThis.location): string {
   if (config) return config.replace(/\/+$/, '');
@@ -10,10 +10,10 @@ export async function fetchOnlineLobbies(): Promise<Lobby[]> {
   if (!response.ok) throw new Error(`Go server: HTTP ${response.status}`);
   return (await response.json()).map((lobby: Lobby) => ({ ...lobby, players: lobby.players || [] }));
 }
-export async function createOnlineLobby(name: string, map: string, capacity: number): Promise<Lobby> {
+export async function createOnlineLobby(name: string, map: string, capacity: number, teamMode: TeamMode = 'player_set'): Promise<Lobby> {
   const response = await fetch(`${multiplayerAPI()}/api/lobbies`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, map, capacity }), signal: AbortSignal.timeout(3000),
+    body: JSON.stringify({ name, map, capacity, team_mode: teamMode }), signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) throw new Error((await response.text()).trim() || `HTTP ${response.status}`);
   return response.json();

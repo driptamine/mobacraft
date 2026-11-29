@@ -741,6 +741,7 @@ export function _injectConnectUI() {
     joinOnline: _joinOnlineLobby,
     leaveOnline: _leaveOnlineLobby,
     startOnline: (computers, balanceMod) => { _net.sendCmd({StartGame:{computers, balanceMod}}); },
+    teamOnline: (team) => { _net.sendCmd({ SetLobbyTeam: { team } }); },
     factionOnline: (faction) => { _net.sendCmd({SetLobbyFaction:{faction}}); },
     heroOnline: (hero) => { _net.sendCmd({SetLobbyHero:{hero}}); },
   });
