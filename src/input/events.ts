@@ -573,6 +573,7 @@ export function initInput(): void {
   preloadCursors();
   preloadTaskbarIcons();
   window.addEventListener('keydown', (event) => {
+    if (document.querySelector('#match-loading-screen[open]')) return;
     if (isCameraLocked(camera) && /^(Arrow(?:Up|Down|Left|Right)|AltLeft|AltRight|Backspace|Tab|KeyP)$/.test(event.code)) {
       if (event.code !== 'Tab') event.preventDefault();
       return;

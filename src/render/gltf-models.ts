@@ -117,7 +117,7 @@ function _unregisterMixer(mixer: THREE.AnimationMixer): void {
   _mixerPhase.delete(mixer);
 }
 
-export async function loadGltf(url: string, extension = ''): Promise<GltfContainer> {
+export async function loadGltf(url: string, extension = '', onProgress?: (event: ProgressEvent) => void): Promise<GltfContainer> {
   const ext = String(extension || url || '').split('?')[0].split('#')[0].toLowerCase();
   // Byte-level R2 progress for the START BATTLE bar (R2 sends
   // Content-Length, so lengthComputable is true and totals are real).
@@ -129,6 +129,7 @@ export async function loadGltf(url: string, extension = ''): Promise<GltfContain
       loaded: event.loaded || 0,
       total: event.lengthComputable && event.total > 0 ? event.total : null,
     });
+    onProgress?.(event);
   };
   let root: THREE.Object3D;
   let animations: THREE.AnimationClip[];

@@ -6,7 +6,7 @@ import { scene, camera, addCameraChangeObserver, PLAYER } from '../core/scene.js
 import { disposeObj, childMeshes } from '../render/three-helpers.js';
 import { applySgbRootTransform } from './sgb-mirror.js';
 import { factionBasePosition } from './map-layout.js';
-import { fetchMapFile, fetchMapJson } from './map-source.js';
+import { fetchMapFile, fetchMapJson, type MapLoadProgress } from './map-source.js';
 import type { SgbMapData } from './sgb-parser.js';
 
 declare global {
@@ -124,22 +124,38 @@ export async function loadSgbFile(file: File): Promise<void> {
   await loadSgbBuffer(buffer, file.name, file.name);
 }
 
-export async function loadSgbUrl(url: string, label: string, mapPath = ''): Promise<void> {
+export async function loadSgbUrl(url: string, label: string, mapPath = '', onProgress?: MapLoadProgress): Promise<void> {
   setSgbStatus('LOADING ' + (label || url).slice(0, 24) + '…', 'loading');
   try {
     const res = await fetchMapFile(url);
     if (!res.ok) {
       throw new Error('HTTP ' + res.status);
     }
-    const buffer = await res.arrayBuffer();
-    await loadSgbBuffer(buffer, label || url, mapPath || url);
+    let response = res;
+    if (onProgress && res.body) {
+      const total = Number(res.headers.get('content-length'));
+      let loaded = 0;
+      const stream = res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          loaded += chunk.byteLength;
+          const fraction = total > 0 ? .95 * Math.min(1, loaded / total) : null;
+          onProgress(fraction, 'Downloading map…');
+          controller.enqueue(chunk);
+        },
+      }));
+      response = new Response(stream);
+    }
+    const buffer = await response.arrayBuffer();
+    onProgress?.(.95, 'Preparing map…');
+    await loadSgbBuffer(buffer, label || url, mapPath || url, !!onProgress);
   } catch (err) {
     console.error(err);
     setSgbStatus('SGB ERROR: ' + (err instanceof Error ? err.message : String(err)).slice(0, 30), 'err');
+    if (onProgress) throw err;
   }
 }
 
-async function loadSgbBuffer(buffer: ArrayBuffer, label = 'map', mapPath = ''): Promise<void> {
+async function loadSgbBuffer(buffer: ArrayBuffer, label = 'map', mapPath = '', rejectOnError = false): Promise<void> {
   setSgbStatus('LOADING ' + (label || 'map').slice(0, 24) + '…', 'loading');
   try {
     clearSgbMap(true);
@@ -148,6 +164,7 @@ async function loadSgbBuffer(buffer: ArrayBuffer, label = 'map', mapPath = ''): 
       terrainModule.clearTerrainMesh(true);
     }
     if (!scene) {
+      if (rejectOnError) throw new Error('Start a game before loading the map');
       setSgbStatus('START A GAME FIRST (PLAY OFFLINE)', 'err');
       return;
     }
@@ -218,6 +235,7 @@ async function loadSgbBuffer(buffer: ArrayBuffer, label = 'map', mapPath = ''): 
   } catch (err) {
     console.error(err);
     setSgbStatus('SGB ERROR: ' + (err instanceof Error ? err.message : String(err)).slice(0, 30), 'err');
+    if (rejectOnError) throw err;
   }
 }
 

@@ -277,6 +277,18 @@ export function resetGame(mapKey: string = window._currentMapKey || 'arena'): vo
 
 let lastTime = performance.now();
 let _gameBooted = false;
+let pendingMatchLoads = 0;
+const renderedMatchFrame: Array<() => void> = [];
+
+export function holdMatchSimulation(): () => void {
+  pendingMatchLoads++;
+  return () => { pendingMatchLoads--; };
+}
+
+// Let the render loop draw the assembled map before handing off to combat.
+export function waitForMatchFrame(): Promise<void> {
+  return new Promise(resolve => renderedMatchFrame.push(resolve));
+}
 let _frameNo = 0;
 let _frameTick = () => {};
 
@@ -325,17 +337,24 @@ function updateShadowFollow() {
   updateSunShadowCamera(sun, camera.target, camera.radius);
 }
 
-export async function bootGame(loadHooks: any = {}): Promise<void> {
+export async function bootGame(loadHooks: any = {}, { deferMatch = false } = {}): Promise<void> {
+  const mapKey = window._currentMapKey || 'arena';
   if (_gameBooted) {
+    await loadStartupModels(mapKey, loadHooks);
     return;
   }
   _gameBooted = true;
 
-  await createScene();
-  initInput();
-  await loadStartupModels(window._currentMapKey || 'arena', loadHooks);
+  try {
+    await loadStartupModels(mapKey, loadHooks);
+    await createScene();
+    initInput();
+  } catch (error) {
+    _gameBooted = false;
+    throw error;
+  }
 
-  if (!window._multiplayerMode) {
+  if (!window._multiplayerMode && !deferMatch) {
     resetGame();
   }
 
@@ -357,7 +376,7 @@ export async function bootGame(loadHooks: any = {}): Promise<void> {
     }
     updateShadowFollow();
 
-    if (!gameOver && !paused && world) {
+    if (!gameOver && !paused && pendingMatchLoads === 0 && world) {
       world.tick(deltaTime);
       for (let i = grenadeCallbacks.length - 1; i >= 0; i--) {
         if (grenadeCallbacks[i](deltaTime)) {
@@ -449,6 +468,9 @@ export async function bootGame(loadHooks: any = {}): Promise<void> {
     necronFootDust.update(deltaTime, necronWalkers, scene);
     runBeforeRender();
     renderer.render(scene, camera);
+    if (renderedMatchFrame.length) {
+      for (const ready of renderedMatchFrame.splice(0)) ready();
+    }
   };
   renderer.setAnimationLoop(_frameTick);
 

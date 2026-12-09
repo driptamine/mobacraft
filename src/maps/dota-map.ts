@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { scene, camera, canvas, setGridVariant } from '../core/scene.js';
 import { loadGltf, type GltfContainer } from '../render/gltf-models.js';
-import { mapFileUrl, fetchMapJson } from './map-source.js';
+import { mapFileUrl, fetchMapJson, type MapLoadProgress } from './map-source.js';
 import { clearSgbMap } from './sgb-upload.js';
 import { clearTerrainMesh } from './terrain-upload.js';
 import { _snapTerrainBegin } from '../systems/terrain.js';
@@ -31,7 +31,7 @@ export function clearDotaMap(): void {
   if (scene._ground) scene._ground.visible = true;
 }
 
-export async function loadDotaMap(): Promise<void> {
+export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
   clearDotaMap();
   clearSgbMap(true);
   clearTerrainMesh(true);
@@ -39,10 +39,20 @@ export async function loadDotaMap(): Promise<void> {
   // installing the Dota surface, so it cannot clear the newly loaded map.
   await import('./sgb-upload.js');
   const token = generation;
+  onProgress?.(null, 'Loading map data…');
   const data = await fetchMapJson(mapFileUrl('dotamap-game', 'surface.json'));
   if (token !== generation) return;
   if (!data?.grid || !data?.rows || !data?.heights) throw new Error('Dota navigation surface is missing');
-  const model = await loadGltf(mapFileUrl('dotamap-game', 'map.glb'));
+  onProgress?.(null, 'Downloading Dota map…');
+  const model = await loadGltf(mapFileUrl('dotamap-game', 'map.glb'), '', event => {
+    if (token !== generation) return;
+    if (event.lengthComputable && event.total > 0) {
+      const done = event.loaded >= event.total;
+      onProgress?.(Math.min(.95, .95 * event.loaded / event.total), done ? 'Preparing Dota map…' : 'Downloading Dota map…');
+    } else {
+      onProgress?.(null, `Downloading Dota map · ${(event.loaded / 1048576).toFixed(1)} MB`);
+    }
+  });
   if (token !== generation) { model.dispose(); return; }
   active = model;
   surface = data as DotaSurface;
@@ -72,6 +82,7 @@ export async function loadDotaMap(): Promise<void> {
   if (scene._ground) scene._ground.visible = false;
   setGridVariant(3);
   _snapTerrainBegin();
+  onProgress?.(1, 'Dota map ready');
 }
 
 export function dotaWaterHeightAt(x: number, z: number): number | undefined {

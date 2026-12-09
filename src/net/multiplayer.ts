@@ -9,7 +9,6 @@ import { LOBBY_FACTIONS, makeLocalMatch, setLocalMatch, type LocalMatchConfig } 
 import { createLobby, lobbySlots, setLobbySlot, type Lobby } from './lobbies.js';
 import { dotaMapConfig, isDotaMap } from '../maps/dota-map-layout.js';
 import { heroSlotButton } from '../ui/lobby-hero-picker.js';
-import { loadStartupModels } from '../core/startup-models.js';
 import { _groundAt } from '../systems/terrain.js';
 import { clearHeroEffects } from '../heroes/hero-effects.js';
 import { stopDoomCreeps } from '../systems/lane-creeps.js';
@@ -31,15 +30,13 @@ import {
   makeBulletMesh, makeGrenadeMesh, makeMissileMesh,
 } from '../meshes.js';
 import { disposeMeshComponent, _initSystems, spawnParticles } from '../core/systems.js';
-import { bootGame, resetGame } from '../core/game.js';
+import { bootGame, holdMatchSimulation, resetGame, waitForMatchFrame } from '../core/game.js';
 import { issueRightClick, pickMesh, raycastGround } from '../core/input.js';
 import { disposeObj } from '../render/three-helpers.js';
 import { listMaps, selectMap, selectDefaultArena, previewState, entryLabel, skirmishMapCards, defaultSkirmishMap, type MapCard } from '../ui/maps-menu.js';
 import { prefetchMapFiles } from '../maps/map-source.js';
 import { mountMultiplayerLobby } from './multiplayer-lobby-ui.js';
-import { resetR2Progress, subscribeR2Progress, probeR2Cache } from './r2-progress.js';
-import { collectBootR2Urls } from './r2-manifest.js';
-import { ARENA_POSITION_FACTIONS } from '../factions.js';
+import { resetR2Progress } from './r2-progress.js';
 
 declare global {
   interface Window {
@@ -51,9 +48,6 @@ declare global {
     _lastBootMs?: number;
   }
 }
-import { SP_MODEL_PATHS } from '../meshes/points.js';
-import { PLASMA_BOLT_PATH, PLASMA_FX_DIR } from '../fx/plasma-bolt.js';
-import { LASGUN_MODEL_PATH } from '../render/camera-fps.js';
 import { createBootTimer, formatBootTime } from '../core/boot-timer.js';
 
 export let SERVER_URL = 'https://127.0.0.1:4433/grimcraft';
@@ -329,6 +323,7 @@ async function _startOnlineMatch(): Promise<void> {
   setLocalMatch(null);
   const mapLabel = _pendingLobby.map;
   _setLoadingUI(true);
+  const resumeMatch = holdMatchSimulation();
   try {
     const map = await resolveMultiplayerMap(mapLabel);
     if (generation !== _joinGeneration) return;
@@ -343,18 +338,28 @@ async function _startOnlineMatch(): Promise<void> {
         slot, owner: player.player_id, team: player.team === 2 ? 'red' : 'blue',
         faction: 'ig', computer: player.controller === 'computer', hero: player.hero,
       }));
-      await Promise.all([loadDotaMatchHeroes({ mapKey, seats }), loadStartupModels(mapKey)]);
+      _paintLoadingProgress(null, 'Loading heroes…');
+      const onProgress = _modelProgress(0, .12, 'Loading heroes');
+      await loadDotaMatchHeroes({ mapKey, seats }, { onProgress: progress => {
+        if (generation === _joinGeneration) onProgress(progress);
+      } });
       if (generation !== _joinGeneration) return;
     }
-    await bootGame({onProgress: _updateLoadBar});
+    _paintLoadingProgress(.12, 'Preparing game…');
+    const onProgress = _modelProgress(.12, .25, 'Loading models');
+    await bootGame({ onProgress: (progress: Parameters<typeof onProgress>[0]) => {
+      if (generation === _joinGeneration) onProgress(progress);
+    } }, { deferMatch: true });
     if (generation !== _joinGeneration) return;
-    if (map.path && map.url) await selectMap(map.path, map.url);
+    _paintLoadingProgress(.25, 'Loading map…');
+    if (map.path && map.url) await selectMap(map.path, map.url, (fraction, label) => {
+      if (generation === _joinGeneration) _updateMapLoadBar(fraction, label);
+    });
     else await selectDefaultArena();
     if (generation !== _joinGeneration) return;
     _lobbyOnly = false;
     _onSession(_pendingSession);
     _onSnapshot(_pendingSnapshot);
-    _net.sendCmd({PlayerLoaded:{}});
     const units = world.query('squad').map((id: number) => world.get(id, 'squad'));
     const bases = world.query('building').map((id: number) => world.get(id, 'building'));
     const own = (dota ? [...units, ...bases] : [...bases, ...units]).find((s: any) => s.owner === _myPlayerId);
@@ -368,9 +373,16 @@ async function _startOnlineMatch(): Promise<void> {
       camera.fov = 60;
       camera.updateProjectionMatrix();
     }
+    await _finishMatchLoading();
+    if (generation === _joinGeneration) _net.sendCmd({ PlayerLoaded: {} });
   } catch (error) {
     _multiplayerLobbyUI?.status(`Cannot start: ${(error as Error).message}`);
-  } finally { _setLoadingUI(false); _onlineBooting = false; }
+  } finally {
+    _setLoadingUI(false);
+    resumeMatch();
+    _onlineBooting = false;
+    if (generation !== _joinGeneration) void _startOnlineMatch();
+  }
 }
 
 
@@ -453,7 +465,7 @@ function _updateMatchGate(snapshot:any):void {
   else if(waiting)setStartTime(Date.now());
   if(!snapshot.winner){const win=document.getElementById('win');if(win)win.style.display='none';setGameOver(false);}
   if(!waiting){if(gate)gate.style.display='none';return;}
-  if(!gate){gate=document.createElement('div');gate.id='multiplayer-loading-gate';gate.style.cssText='position:fixed;inset:0;z-index:10000;background:#070d15d9;display:flex;align-items:center;justify-content:center;color:#e1edf8;font:20px sans-serif;text-align:center;white-space:pre-line';document.body.append(gate);}
+  if(!gate){gate=document.createElement('div');gate.id='multiplayer-loading-gate';gate.style.cssText='position:fixed;inset:0;z-index:10000;background:#070d15;display:flex;align-items:center;justify-content:center;color:#e1edf8;font:20px sans-serif;text-align:center;white-space:pre-line';document.body.append(gate);}
   gate.style.display='flex';
   const ids=snapshot.waitingFor||[];
   const names=ids.map((id:number)=>_pendingLobby?.players?.find((p:any)=>p.player_id===id)?.username||`Player ${id}`);
@@ -651,6 +663,7 @@ export function _injectConnectUI() {
   document.getElementById('webTransport-connect-overlay')?.remove();
   document.getElementById('webTransport-net-hud')?.remove();
   document.getElementById('webTransport-connect-style')?.remove();
+  document.getElementById('match-loading-screen')?.remove();
   const overlay = document.createElement('div');
   overlay.id = 'webTransport-connect-overlay';
   overlay.innerHTML = [
@@ -661,12 +674,19 @@ export function _injectConnectUI() {
     '<div style="display:flex;gap:8px;margin-top:6px"><button id="wt-connect-btn" class="webTransport-button">CONNECT</button></div>',
     '<div id="webTransport-connect-status" style="margin-top:8px;font-size:9px;letter-spacing:.1em;color:#ff8833;min-height:14px"></div>',
     '</div>',
-    '<div id="webTransport-load-wrap" style="display:none">',
-    '<div class="webTransport-load-title">LOADING</div>',
-    '<div class="webTransport-load-track"><div id="webTransport-load-fill" class="webTransport-load-fill"></div></div>',
-    '<div id="webTransport-load-label" class="webTransport-load-label"></div>',
-    '<div id="webTransport-load-timer" class="webTransport-load-timer">⏱ 0.0s</div>',
     '</div>',
+  ].join('');
+  const loadingScreen = document.createElement('dialog');
+  loadingScreen.id = 'match-loading-screen';
+  loadingScreen.setAttribute('aria-labelledby', 'match-loading-title');
+  loadingScreen.addEventListener('cancel', event => event.preventDefault());
+  loadingScreen.innerHTML = [
+    '<div id="webTransport-load-wrap">',
+    '<div id="match-loading-title" class="webTransport-load-title">LOADING</div>',
+    '<div class="webTransport-load-track" role="progressbar" aria-label="Match loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">',
+    '<div id="webTransport-load-fill" class="webTransport-load-fill"></div></div>',
+    '<div id="webTransport-load-label" class="webTransport-load-label"></div>',
+    '<div id="webTransport-load-timer" class="webTransport-load-timer"></div>',
     '</div>',
   ].join('');
   const style = document.createElement('style');
@@ -686,11 +706,17 @@ export function _injectConnectUI() {
     '.webTransport-offline { border-color:rgba(255,200,80,0.4);color:#ffc850; background:rgba(255,200,80,0.08); }',
     '.webTransport-offline:hover { background:rgba(255,200,80,0.2); }',
     '#webTransport-net-hud { position:fixed; top:48px; right:8px; z-index:20; font-family:\'Courier New\',monospace; font-size:8px; letter-spacing:.1em; padding:3px 7px; background:rgba(5,8,18,0.8); border:1px solid rgba(80,200,255,0.15); pointer-events:none; }',
-    '.webTransport-load-title { font-size:12px; letter-spacing:.25em; color:#50c8ff; margin:6px 0 10px; }',
-    '.webTransport-load-track { height:10px; background:rgba(80,200,255,0.08); border:1px solid rgba(80,200,255,0.35); }',
-    '.webTransport-load-fill { height:100%; width:0%; background:#50c8ff; transition:width .15s; }',
-    '.webTransport-load-label { margin-top:6px; font-size:9px; letter-spacing:.1em; color:rgba(255,255,255,0.55); min-height:13px; }',
-    '.webTransport-load-timer { margin-top:4px; font-size:10px; letter-spacing:.15em; color:#ffc850; min-height:14px; }',
+    '#match-loading-screen { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:24px; border:0; box-sizing:border-box; background:#070d15; color:#e1edf8; font-family:"Courier New",monospace; }',
+    '#match-loading-screen[open] { display:grid; place-items:center; }',
+    '#webTransport-load-wrap { width:min(520px,100%); }',
+    '.webTransport-load-title { font-size:12px; letter-spacing:.25em; color:#50c8ff; margin-bottom:10px; }',
+    '.webTransport-load-track { position:relative; height:10px; overflow:hidden; background:#102231; border:1px solid #32617a; }',
+    '.webTransport-load-fill { height:100%; width:0%; background:#50c8ff; transition:width 160ms linear; }',
+    '.webTransport-load-track.is-indeterminate::after { content:""; position:absolute; left:0; bottom:0; width:20%; height:2px; background:#bceeff; animation:map-loading-sweep 1.2s linear infinite; }',
+    '@keyframes map-loading-sweep { from { transform:translateX(-100%); } to { transform:translateX(500%); } }',
+    '@media (prefers-reduced-motion:reduce) { .webTransport-load-fill { transition:none; } .webTransport-load-track.is-indeterminate::after { animation:none; } }',
+    '.webTransport-load-label { margin-top:8px; font-size:12px; min-height:1.3em; }',
+    '.webTransport-load-timer { margin-top:4px; font-size:11px; color:#ffc850; }',
     '.webTransport-panel.webTransport-panel-skirmish { max-width:900px; width:calc(100% - 24px); box-sizing:border-box; align-self:flex-start; margin-top:clamp(16px,5vh,48px); max-height:calc(100dvh - 176px); overflow-y:auto; }',
     '.webTransport-map-label { font-size:9px; letter-spacing:.2em; color:#50c8ff; opacity:.7; margin:2px 0 8px; }',
     '.webTransport-map-body { display:flex; gap:10px; align-items:flex-start; margin-bottom:14px; }',
@@ -722,6 +748,7 @@ export function _injectConnectUI() {
   ].join(' ');
   document.head.appendChild(style);
   document.body.appendChild(overlay);
+  document.body.appendChild(loadingScreen);
 
   const badge = document.createElement('div');
   badge.id = 'webTransport-net-hud';
@@ -750,8 +777,6 @@ export function _injectConnectUI() {
 
 export function showConnectOverlay(mode = 'multiplayer'): void {
   const isSkirmish = mode === 'skirmish';
-  const shell = document.querySelector<HTMLElement>('#webTransport-connect-overlay .mp-shell');
-  if (shell) shell.classList.toggle('mp-offline-loading', isSkirmish);
   if (!isSkirmish) _multiplayerLobbyUI?.reset();
   const panel = document.querySelector('#webTransport-connect-overlay .webTransport-panel');
   panel?.classList.toggle('webTransport-panel-skirmish', isSkirmish);
@@ -1176,193 +1201,6 @@ function _setNetHudVisible(visible: boolean): void {
   }
 }
 
-let _r2Unsubscribe: any = null;
-// Peak fill percent this session: the bar is one continuous line and must
-// never jump backwards when a new file registers its total mid-download.
-let _r2Peak = 0;
-// Stable denominator for "done / all": the manifest size known from the
-// preflight, so the "all" number never increments mid-download.
-let _r2ExpectedTotal = 0;
-// Coalesce progress events into at most one DOM update every 150ms,
-// including percent changes and fast cache hits. Keep the latest update.
-let _r2LastPaint = 0;
-let _r2PaintTimer: ReturnType<typeof setTimeout> | null = null;
-let _r2LatestSnapshot: any = null;
-let _r2Loading = false;
-let _r2Session = 0;
-// Set when the preflight finds every expected file already in Cache Storage:
-// the download bar stays hidden, only the "already downloaded" note shows.
-let _r2AllCached = false;
-
-// Standalone R2 download bar: a fixed overlay independent of the LOADING
-// panel — one continuous line for the whole download queue, with per-file
-// numbering (file N of M) instead of one flashing bar per file. Created
-// lazily on first START BATTLE.
-function _ensureR2Bar(): HTMLElement | null {
-  if (typeof document === 'undefined' || !document.getElementById) {
-    return null;
-  }
-  let bar = document.getElementById('r2-progress');
-  if (bar) {
-    return bar;
-  }
-  bar = document.createElement('div');
-  bar.id = 'r2-progress';
-  bar.style.cssText = [
-    'display:none', 'position:fixed', 'left:50%', 'bottom:max(12px,env(safe-area-inset-bottom))',
-    'transform:translateX(-50%)', 'width:min(640px,92vw)', 'z-index:10001',
-    'pointer-events:none', 'font-family:Courier New,monospace',
-    'background:rgba(5,8,18,0.88)', 'border:1px solid rgba(80,200,255,0.4)',
-    'padding:8px 12px 10px',
-  ].join(';');
-  const title = document.createElement('div');
-  title.textContent = 'R2 DOWNLOAD';
-  title.style.cssText = 'font-size:10px;letter-spacing:.25em;color:#50c8ff;margin-bottom:6px';
-  const track = document.createElement('div');
-  track.style.cssText = 'height:10px;background:rgba(80,200,255,0.08);border:1px solid rgba(80,200,255,0.35)';
-  const fill = document.createElement('div');
-  fill.id = 'r2-progress-fill';
-  fill.style.cssText = 'height:100%;width:0%;background:#50c8ff;transition:width .2s linear';
-  track.appendChild(fill);
-  const label = document.createElement('div');
-  label.id = 'r2-progress-label';
-  label.style.cssText = 'margin-top:6px;font-size:9px;letter-spacing:.1em;color:rgba(255,255,255,0.75);height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-  const cacheLine = document.createElement('div');
-  cacheLine.id = 'r2-progress-path';
-  cacheLine.style.cssText = 'margin-top:2px;font-size:8px;letter-spacing:.08em;color:rgba(80,200,255,0.6);min-height:11px';
-  bar.appendChild(title);
-  bar.appendChild(track);
-  bar.appendChild(label);
-  bar.appendChild(cacheLine);
-  document.body.appendChild(bar);
-  return bar;
-}
-
-function _formatR2MB(bytes: number): string {
-  return `${(Math.max(0, bytes) / 1048576).toFixed(1)} MB`;
-}
-
-function _setR2CacheLine(text: string): void {
-  if (typeof document === 'undefined' || !document.getElementById) {
-    return;
-  }
-  const line = document.getElementById('r2-progress-path');
-  if (line) {
-    line.textContent = text;
-  }
-}
-
-function _renderR2Bar(snapshot: any): void {
-  if (!_r2Loading || _r2AllCached || !snapshot || snapshot.totalFiles === 0) {
-    return;
-  }
-  _r2LatestSnapshot = snapshot;
-  const remaining = 150 - (Date.now() - _r2LastPaint);
-  if (_r2LastPaint > 0 && remaining > 0) {
-    if (_r2PaintTimer === null) {
-      _r2PaintTimer = setTimeout(() => {
-        _r2PaintTimer = null;
-        _paintR2Bar(_r2LatestSnapshot);
-      }, remaining);
-    }
-    return;
-  }
-  if (_r2PaintTimer !== null) {
-    clearTimeout(_r2PaintTimer);
-    _r2PaintTimer = null;
-  }
-  _paintR2Bar(snapshot);
-}
-
-function _paintR2Bar(snapshot: any): void {
-  if (!_r2Loading || _r2AllCached || !snapshot) return;
-  const bar = _ensureR2Bar();
-  if (!bar) {
-    return;
-  }
-  const fill = document.getElementById('r2-progress-fill');
-  const text = document.getElementById('r2-progress-label');
-  // Stable "all files" number: the manifest size from the preflight, not the
-  // growing count of registered downloads.
-  const all = _r2ExpectedTotal > 0 ? _r2ExpectedTotal : snapshot.totalFiles;
-  bar.style.display = 'block';
-  _r2Peak = Math.max(_r2Peak, snapshot.percent);
-  _r2LastPaint = Date.now();
-  const total = snapshot.totalBytes > 0 ? _formatR2MB(snapshot.totalBytes) : '…';
-  if (fill) {
-    fill.style.width = `${_r2Peak}%`;
-  }
-  if (text) {
-    const failed = snapshot.failedFiles > 0 ? ` · ⚠ ${snapshot.failedFiles} failed` : '';
-    const ongoing = snapshot.totalFiles - snapshot.doneFiles;
-    const current = snapshot.current
-      ? ` · file ${snapshot.current.index}/${all} ${snapshot.current.name}`
-      : '';
-    text.textContent = `R2 — ${_formatR2MB(snapshot.loadedBytes)}/${total} · ${ongoing} ongoing / ${all} files${current}${failed}`;
-  }
-  // A snapshot only covers files registered so far. During sequential
-  // loading it becomes complete between files; hide only when boot ends.
-}
-
-// Where the R2 bytes live on this device, for the "already downloaded" note.
-function _r2CacheLabel(cacheName: any): string {
-  return `Cache Storage › ${cacheName || 'browser cache'}`;
-}
-
-function _runR2Preflight() {
-  if (typeof document === 'undefined' || !document.getElementById) {
-    return;
-  }
-  const session = _r2Session;
-  const text = document.getElementById('r2-progress-label');
-  if (text) {
-    text.textContent = 'Checking downloaded files…';
-  }
-  _setR2CacheLine('');
-  let urls: string[] = [];
-  try {
-    urls = collectBootR2Urls(ARENA_POSITION_FACTIONS, [
-      SP_MODEL_PATHS.point,
-      SP_MODEL_PATHS.relic,
-      SP_MODEL_PATHS.objective,
-      PLASMA_BOLT_PATH,
-      `${PLASMA_FX_DIR}/plasma_beam_1.dds`,
-      `${PLASMA_FX_DIR}/plasma_flash_1.dds`,
-      `${PLASMA_FX_DIR}/plasma_muzzle_1.dds`,
-      `${PLASMA_FX_DIR}/plasma_muzzle_2.dds`,
-      `${PLASMA_FX_DIR}/plasma_muzzle_3.dds`,
-      LASGUN_MODEL_PATH,
-    ]);
-  } catch (_) {
-    urls = [];
-  }
-  probeR2Cache(urls).then((result) => {
-    if (!_r2Loading || session !== _r2Session) return;
-    if (!result.checked || result.total === 0) {
-      _r2ExpectedTotal = 0;
-      _setR2CacheLine('');
-      return;
-    }
-    _r2ExpectedTotal = result.total;
-    if (result.missing.length === 0) {
-      _r2AllCached = true;
-      const bar = _ensureR2Bar();
-      if (bar) {
-        bar.style.display = 'block';
-      }
-      const label = document.getElementById('r2-progress-label');
-      if (label) {
-        label.textContent = `✔ Already downloaded — no download needed`;
-      }
-      _setR2CacheLine(`${_r2CacheLabel(result.cacheName)} · ${result.cached}/${result.total} files on this device`);
-      return;
-    }
-    _setR2CacheLine(`${_r2CacheLabel(result.cacheName)} · ✔ ${result.cached}/${result.total} already here`);
-  }).catch(() => {
-    if (_r2Loading && session === _r2Session) _setR2CacheLine('');
-  });
-}
-
 let _bootTimer: any = null;
 let _bootTimerInterval: any = null;
 
@@ -1376,85 +1214,62 @@ function _tickBootTimer() {
   }
 }
 
+let loadingPercent = 0;
+
 function _setLoadingUI(loading: boolean): void {
-  _r2Loading = loading;
-  _r2Session += 1;
-  if (_r2PaintTimer !== null) {
-    clearTimeout(_r2PaintTimer);
-    _r2PaintTimer = null;
-  }
-  _r2LatestSnapshot = null;
-  document.querySelector('.mp-shell')?.classList.toggle('mp-is-loading', loading);
-  const form = document.getElementById('webTransport-connect-form');
-  const wrap = document.getElementById('webTransport-load-wrap');
-  if (form) {
-    form.style.display = loading ? 'none' : '';
-  }
-  if (wrap) {
-    wrap.style.display = loading ? '' : 'none';
-  }
+  const dialog = document.querySelector<HTMLDialogElement>('#match-loading-screen');
   if (loading) {
     resetR2Progress();
-    _r2Peak = 0;
-    _r2ExpectedTotal = 0;
-    _r2LastPaint = 0;
-    _r2AllCached = false;
-    _ensureR2Bar();
-    if (_r2Unsubscribe) {
-      _r2Unsubscribe();
-    }
-    _r2Unsubscribe = subscribeR2Progress(_renderR2Bar);
-    _updateLoadBar({ loaded: 0, total: 0, label: '' });
-    _runR2Preflight();
+    loadingPercent = 0;
+    _paintLoadingProgress(0, 'Preparing match…');
+    if (dialog && !dialog.open) dialog.showModal();
     _bootTimer = createBootTimer();
     _bootTimer.start();
     _tickBootTimer();
-    if (typeof setInterval !== 'undefined') {
-      if (_bootTimerInterval) {
-        clearInterval(_bootTimerInterval);
-      }
-      _bootTimerInterval = setInterval(_tickBootTimer, 100);
-    }
-  } else {
-    if (_bootTimerInterval) {
-      clearInterval(_bootTimerInterval);
-      _bootTimerInterval = null;
-    }
-    if (_bootTimer) {
-      const totalMs = _bootTimer.stop();
-      _bootTimer = null;
-      if (typeof window !== 'undefined') {
-        window._lastBootMs = totalMs;
-      }
-      if (typeof console !== 'undefined' && console.log) {
-        console.log(`[BOOT] game loaded in ${formatBootTime(totalMs)}`);
-      }
-      _updateNetHUD();
-    }
-    if (_r2Unsubscribe) {
-      _r2Unsubscribe();
-      _r2Unsubscribe = null;
-    }
-    _r2AllCached = false;
-    const bar = typeof document !== 'undefined' && document.getElementById
-      ? document.getElementById('r2-progress')
-      : null;
-    if (bar) {
-      bar.style.display = 'none';
-    }
+    if (_bootTimerInterval !== null) clearInterval(_bootTimerInterval);
+    _bootTimerInterval = setInterval(_tickBootTimer, 100);
+    return;
   }
+  if (_bootTimerInterval !== null) clearInterval(_bootTimerInterval);
+  _bootTimerInterval = null;
+  if (_bootTimer) {
+    window._lastBootMs = _bootTimer.stop();
+    console.log(`[BOOT] game loaded in ${formatBootTime(window._lastBootMs)}`);
+    _bootTimer = null;
+    _updateNetHUD();
+  }
+  if (dialog?.open) dialog.close();
 }
 
-function _updateLoadBar({ loaded, total, label }: any): void {
+function _paintLoadingProgress(fraction: number | null, label: string): void {
+  if (fraction !== null) loadingPercent = Math.max(loadingPercent, Math.round(100 * fraction));
   const fill = document.getElementById('webTransport-load-fill');
+  const track = fill?.parentElement;
+  if (fill) fill.style.width = `${loadingPercent}%`;
+  track?.classList.toggle('is-indeterminate', fraction === null);
+  track?.setAttribute('aria-valuenow', String(loadingPercent));
   const text = document.getElementById('webTransport-load-label');
-  const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
-  if (fill) {
-    fill.style.width = `${pct}%`;
-  }
-  if (text) {
-    text.textContent = total > 0 ? `${label} — ${loaded}/${total}` : (label || 'Preparing…');
-  }
+  const message = `${label} · ${loadingPercent}%`;
+  if (text && text.textContent !== message) text.textContent = message;
+}
+
+function _modelProgress(start: number, end: number, stage: string) {
+  return ({ loaded, total, label }: { loaded: number; total: number; label: string }) => {
+    _paintLoadingProgress(total > 0 ? start + (end - start) * Math.min(1, loaded / total) : start,
+      total > 0 ? `${stage} · ${label}` : stage);
+  };
+}
+
+function _updateMapLoadBar(fraction: number | null, label: string): void {
+  _paintLoadingProgress(fraction === null ? null : .25 + .70 * fraction, label);
+}
+
+async function _finishMatchLoading(): Promise<void> {
+  _paintLoadingProgress(.96, 'Preparing battlefield…');
+  await waitForMatchFrame();
+  _paintLoadingProgress(1, 'Ready');
+  // Keep the cover up through the fill transition and first assembled frame.
+  await new Promise(resolve => setTimeout(resolve, 180));
 }
 
 function _updateNetHUD() {
@@ -1490,7 +1305,7 @@ export async function webTransportConnect() {
     window._currentMapKey = _selectedMap?.path || 'arena';
     setLocalMatch(null);
     window._multiplayerMode = true;
-    await bootGame({ onProgress: _updateLoadBar });
+    await bootGame({ onProgress: _modelProgress(0, 1, 'Loading models') });
     _setNetHudVisible(true);
     _setLoadingUI(false);
     statusElement.textContent = 'Connecting…';
@@ -1517,28 +1332,31 @@ export async function webTransportPlayOffline(config: LocalMatchConfig | null = 
   window._multiplayerMode = false;
   window._currentMapKey = _selectedMap ? _selectedMap.path : 'arena';
   hideSkirmishPanel();
-  showConnectOverlay('skirmish');
   _setLoadingUI(true);
+  const resumeMatch = holdMatchSimulation();
   try {
-    await loadDotaMatchHeroes(config, { onProgress: _updateLoadBar });
-    await bootGame({ onProgress: _updateLoadBar });
+    _paintLoadingProgress(null, 'Loading heroes…');
+    await loadDotaMatchHeroes(config, { onProgress: _modelProgress(0, .12, 'Loading heroes') });
+    _paintLoadingProgress(.12, 'Preparing game…');
+    await bootGame({ onProgress: _modelProgress(.12, .25, 'Loading models') }, { deferMatch: true });
+    _paintLoadingProgress(.25, 'Loading map…');
     if (_selectedMap) {
-      _updateLoadBar({ loaded: 0, total: 0, label: `Loading map ${_selectedMap.name}` });
-      await selectMap(_selectedMap.path, _selectedMap.url);
+      await selectMap(_selectedMap.path, _selectedMap.url, _updateMapLoadBar);
     } else {
       await selectDefaultArena();
     }
     resetGame();
-    _setLoadingUI(false);
+    await _finishMatchLoading();
+    setStartTime(Date.now());
     _setConnectOverlay(false);
     _setNetHudVisible(true);
   } catch (error) {
+    _showSkirmishStep('slots');
+    _setSkirmishPanel(true);
+    _skirmishStatus(`Load failed: ${(error as Error).message}`);
+  } finally {
     _setLoadingUI(false);
-    const statusElement = document.getElementById('webTransport-connect-status') as HTMLElement | null;
-    if (statusElement) {
-      statusElement.style.color = '#ff4422';
-      statusElement.textContent = `Load failed: ${(error as any)?.message || error}`;
-    }
+    resumeMatch();
   }
 }
 

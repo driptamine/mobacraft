@@ -1,4 +1,4 @@
-import { mapFileUrl, fetchMapJson } from '../maps/map-source.js';
+import { mapFileUrl, fetchMapJson, type MapLoadProgress } from '../maps/map-source.js';
 import { DOTA_MAP_KEY, isDotaMap } from '../maps/dota-map-layout.js';
 import { DEFAULT_CAMERA_ALPHA, setInitialCameraAlpha } from '../render/camera-zoom.js';
 
@@ -191,7 +191,7 @@ export async function selectDefaultArena(): Promise<void> {
   if (!core._gridVisible) core.toggleGrid();
 }
 
-export async function selectMap(path: string | null, url: string | null): Promise<void> {
+export async function selectMap(path: string | null, url: string | null, onProgress?: MapLoadProgress): Promise<void> {
   _selectedPath = path;
   (window as unknown as Record<string, unknown>)._currentMapKey = path || 'arena';
   renderMapPreview(_entries.find((e) => e.path === path) || null);
@@ -204,7 +204,7 @@ export async function selectMap(path: string | null, url: string | null): Promis
     });
   }
   if (path && isDotaMap(path)) {
-    await (await import('../maps/dota-map.js')).loadDotaMap();
+    await (await import('../maps/dota-map.js')).loadDotaMap(onProgress);
     return;
   }
   if (!path || !url) {
@@ -214,15 +214,18 @@ export async function selectMap(path: string | null, url: string | null): Promis
     return;
   }
   (await import('../maps/dota-map.js')).clearDotaMap();
+  onProgress?.(null, 'Loading map data…');
   try {
     const { loadSgbUrl } = await import('../maps/sgb-upload.js');
-    await loadSgbUrl(url, displayName(path) + '.sgb', path);
+    await loadSgbUrl(url, displayName(path) + '.sgb', path, onProgress);
   } catch (err) {
+    if (onProgress) throw err;
     console.error(err);
   }
   // Paint AFTER the ground material exists — sgb-upload rebuilds the ground,
   // so a pre-load decal would be wiped along with the old material.
   await applyMapDecalAutoPair(path, url);
+  onProgress?.(1, 'Map ready');
 }
 
 async function applyMapDecalAutoPair(path: string, _url: string): Promise<void> {

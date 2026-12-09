@@ -79,7 +79,7 @@ describe('r2 download progress', () => {
     assert.equal(calls, 1);
   });
 
-  it('r2 bar is wired into the START BATTLE loading flow', () => {
+  it('loaders expose download progress', () => {
     const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
     const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
     const gltf = read('src/render/gltf-models.ts');
@@ -87,19 +87,8 @@ describe('r2 download progress', () => {
     assert.ok(gltf.includes('loadAsync(url, onByteProgress)'), 'loader passes progress events');
     const helpers = read('src/render/three-helpers.ts');
     assert.ok(helpers.includes('reportR2Progress(url,'), 'textures report completion');
-    const mp = read('src/net/multiplayer.ts');
-    assert.ok(mp.includes('resetR2Progress()'), 'START BATTLE resets the bar');
-    assert.ok(mp.includes('subscribeR2Progress(_renderR2Bar)'), 'loading UI subscribes to bytes');
-    assert.ok(mp.includes("getElementById('r2-progress')"), 'standalone R2 overlay exists');
-    assert.ok(mp.includes('R2 DOWNLOAD'), 'overlay is titled');
-    assert.ok(mp.includes("getElementById('r2-progress-path')"), 'overlay shows the cache path');
-    assert.ok(mp.includes('probeR2Cache('), 'START BATTLE preflights the cache');
-    assert.ok(mp.includes('collectBootR2Urls('), 'preflight knows the expected urls');
-    assert.ok(mp.includes('Already downloaded'), 'cached state is shown instead of the bar');
-    assert.ok(mp.includes('ongoing /'), 'bar shows ongoing files with a stable total');
-    assert.ok(mp.includes('_r2ExpectedTotal'), 'all-files number comes from the preflight manifest');
-    assert.ok(mp.includes('min(640px,92vw)'), 'bar is wide');
-    assert.ok(mp.includes('transition:width'), 'fill animates smoothly instead of jumping');
+    const dota = read('src/maps/dota-map.ts');
+    assert.ok(dota.includes('event.loaded / event.total'), 'map loading uses the byte count when available');
   });
 
   it('lists files in order with the current download numbered', () => {

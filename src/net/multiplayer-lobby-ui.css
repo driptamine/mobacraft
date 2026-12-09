@@ -77,7 +77,6 @@
 .mp-shell .webTransport-button { color: #d0c38c; border-color: #7b8266; background: #5b614330; }
 #mp-connection-content .webTransport-server-row { display: flex; }
 #mp-connection-content .webTransport-field-row input { font-size: 11px; }
-.mp-shell.mp-is-loading #mp-loading { position: absolute; inset: 80px 15% auto; padding: 25px; border: 2px solid #8c9687; background: #151b16f5; z-index: 5; }
 .mp-shell #webTransport-connect-status { margin: 0 !important; }
 .mp-game-name { display: flex; align-items: center; gap: 16px; font-size: 12px; padding: 12px 10px 18px; color: #b3ad90; }
 .mp-game-name input, .mp-game-name select { flex: 1; }
@@ -104,9 +103,6 @@
   .mp-heading { grid-template-columns: 1fr; gap: 10px; }.mp-brand, .mp-session { display: none; }.mp-heading h1 { margin: 4px 6px; }
   .mp-columns { grid-template-columns: 1fr; }.mp-list-frame { min-height: 390px; max-height: 60dvh; padding: 52px 12px 18px; }.mp-right { min-height: 620px; }.mp-parchment { margin: 0 16px; padding: 15px; }.mp-player-row { gap: 6px; padding: 10px 8px; }.mp-map-content { grid-template-columns: 1fr 120px; }.mp-server-row > span { padding: 8px 5px; }.mp-server-head { font-size: 10px; }.mp-shell .mp-server-row { font-size: 11px; }.mp-map-stats { flex-direction: column; gap: 4px; }
 }
-.webTransport-panel.mp-shell.mp-offline-loading { height: auto; min-height: 140px; background: #171d18; padding: 25px; }
-.mp-shell.mp-offline-loading > .mp-heading, .mp-shell.mp-offline-loading > .mp-columns, .mp-shell.mp-offline-loading > .mp-connection { display: none; }
-.mp-shell.mp-offline-loading #mp-loading { position: static; padding: 0; border: 0; }
 .mp-player-row.mp-host-slot { grid-template-columns: 1fr 1fr auto 24px; }
 .mp-host-slot .mp-slot-controller { grid-column: 1 / -1; width: 150px; padding: 4px 8px; font-size: 12px; }
 .mp-player-row .mp-team { width: 80px; padding: 5px; }

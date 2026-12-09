@@ -23,7 +23,7 @@ describe('skirmish entry', () => {
     );
   });
 
-  it('battle start from skirmish hides the panel and reuses the skirmish loading screen', () => {
+  it('battle start from skirmish hides the panel and opens the shared loading screen', () => {
     const mp = read('src/net/multiplayer.ts');
     const playOffline = mp.slice(
       mp.indexOf('export async function webTransportPlayOffline'),
@@ -31,8 +31,8 @@ describe('skirmish entry', () => {
     );
     assert.ok(playOffline.includes('hideSkirmishPanel()'), 'starting battle closes the skirmish panel');
     assert.ok(
-      playOffline.includes("showConnectOverlay('skirmish')"),
-      'loading progress shows on the skirmish screen, not the multiplayer one',
+      playOffline.includes("_setLoadingUI(true)"),
+      'skirmish opens the dedicated loading overlay',
     );
   });
 

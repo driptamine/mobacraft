@@ -28,7 +28,6 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
   heroOnline: (hero: string) => void;
 }): { reset: () => void; onlineLobby: (lobby: Lobby, playerId: number | null) => void; status: (message: string) => void } {
   const connection = panel.querySelector<HTMLElement>('#webTransport-connect-form')!;
-  const loading = panel.querySelector<HTMLElement>('#webTransport-load-wrap')!;
   panel.classList.add('mp-shell');
   panel.innerHTML = `
     <header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>MULTIPLAYER</small></span><h1></h1><label class="mp-session"><span id="mp-server-status">CONNECTING TO GO…</span><input id="mp-username" aria-label="Player name" maxlength="32"></label></header>
@@ -43,10 +42,9 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
       </aside>
     </div>
     <details class="mp-connection"><summary>Connection settings</summary><div id="mp-connection-content"></div></details>
-    <div id="mp-loading"></div>`;
+    `;
   panel.querySelector('#mp-connection-content')!.append(connection);
-  panel.querySelector('#mp-loading')!.append(loading);
-  // Keep the existing networking inputs and progress UI; navigation belongs to this screen.
+  // Keep the existing networking inputs; navigation belongs to this screen.
   const status = connection.querySelector('#webTransport-connect-status');
   if (status) panel.append(status);
   let cards = skirmishMapCards();

@@ -4,6 +4,9 @@
 import { mapUrl } from '../render/assets.js';
 import { isDotaMap } from './dota-map-layout.js';
 
+/** A null fraction means the current stage has no measurable total. */
+export type MapLoadProgress = (fraction: number | null, label: string) => void;
+
 export interface RemoteMapEntry {
   path: string;
   url: string;
