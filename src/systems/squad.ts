@@ -22,7 +22,7 @@ import {
 import { FACTIONS } from '../factions.js';
 import { DEFAULT_ARMOR_CLASS, damagePerShot, getWeapon, type ArmorClass } from '../combat/stats.js';
 import { isKasrkinHellgun, kasrkinFireRate } from '../combat/fire-rate.js';
-import { updateMeleeEngagements } from '../combat/melee-engagements.js';
+import { playerMeleeRequiresOrder, updateMeleeEngagements } from '../combat/melee-engagements.js';
 import { triggerMeleeHitReaction } from '../combat/melee-hit-reaction.js';
 import { updateHUD } from '../core/hud.js';
 import { updateHpBar } from '../meshes.js';
@@ -235,7 +235,7 @@ export function systemSquad(world: any, deltaTime: number) {
   // One snapshot for every enemy search this tick (safe: lookups below
   // tolerate entities destroyed mid-loop via the usual get() guards).
   const allSquadIds = world.query('squad');
-  updateMeleeEngagements(world, allSquadIds, attackMode);
+  updateMeleeEngagements(world, allSquadIds, attackMode, PLAYER);
   for (const squadEntityId of world.query('squad', 'mesh')) {
     const squadComponent = world.get(squadEntityId, 'squad');
     const meshComponent = world.get(squadEntityId, 'mesh');
@@ -276,6 +276,8 @@ export function systemSquad(world: any, deltaTime: number) {
     }
     let moving = false;
     let enemy: any;
+    const mayAcquireTarget = !playerMeleeRequiresOrder(world, squadEntityId, squadComponent, squadAttackMode, PLAYER)
+      || (!!squadComponent.moveOrder && squadComponent.attackMove && !squadComponent.stopped);
     if (squadComponent.forcedSoldierId && world.has(squadComponent.forcedSoldierId, 'soldier')) {
       const enemyMeshComponent = world.get(squadComponent.forcedSoldierId, 'mesh');
       if (enemyMeshComponent) {
@@ -428,7 +430,7 @@ export function systemSquad(world: any, deltaTime: number) {
         }
       } else {
         squadComponent.forcedTarget = null;
-        enemy = findClosestEnemySoldier(world, squadComponent.team, squadComponent.position, allSquadIds);
+        if (mayAcquireTarget) enemy = findClosestEnemySoldier(world, squadComponent.team, squadComponent.position, allSquadIds);
       }
     } else if (!enemy && !squadComponent.forcedSoldierId && squadComponent.forcedTarget != null
       && (world.has(squadComponent.forcedTarget, 'building') || world.has(squadComponent.forcedTarget, 'structure'))) {
@@ -463,7 +465,7 @@ export function systemSquad(world: any, deltaTime: number) {
           moving = true;
         }
       }
-    } else if (!enemy) {
+    } else if (!enemy && mayAcquireTarget) {
       enemy = findClosestEnemySoldier(world, squadComponent.team, squadComponent.position, allSquadIds)
         || findClosestEnemyBuilding(world, squadComponent.team, squadComponent.position, squadComponent.attackRange + 8);
     }

@@ -29,6 +29,20 @@ function addSquad(world, team, x, count, attackMode = 'ranged') {
 }
 
 describe('melee opponent assignment', () => {
+  it('holds player melee units without an attack order, even with auto-chase enabled', () => {
+    const world = new World();
+    const blue = addSquad(world, 'blue', 0, 1, 'melee');
+    const red = addSquad(world, 'red', 10, 1);
+    blue.squad.autoChase = true;
+    updateMeleeEngagements(world, [blue.id, red.id]);
+    assert.equal(world.get(blue.soldiers[0], 'soldier').meleeTargetId, null);
+
+    blue.squad.attackMove = true;
+    blue.squad.moveOrder = new THREE.Vector3(20, 0, 0);
+    updateMeleeEngagements(world, [blue.id, red.id]);
+    assert.equal(world.get(blue.soldiers[0], 'soldier').meleeTargetId, red.soldiers[0]);
+  });
+
   it('pairs equal squads reciprocally even when the order clicked one specific soldier', () => {
     const world = new World();
     const blue = addSquad(world, 'blue', -0.8, 3, 'melee');
@@ -66,6 +80,8 @@ describe('melee opponent assignment', () => {
     const blue = addSquad(world, 'blue', -1, 3, 'melee');
     const allies = addSquad(world, 'blue', -2, 3, 'melee');
     const red = addSquad(world, 'red', 1, 6);
+    blue.squad.forcedTarget = red.id;
+    allies.squad.forcedTarget = red.id;
     const ids = [blue.id, allies.id, red.id];
     const attackers = [...blue.soldiers, ...allies.soldiers];
     updateMeleeEngagements(world, ids);
@@ -82,6 +98,7 @@ describe('melee opponent assignment', () => {
     const world = new World();
     const blue = addSquad(world, 'blue', 0, 1, 'melee');
     const red = addSquad(world, 'red', 20, 1);
+    blue.squad.forcedTarget = red.id;
     updateMeleeEngagements(world, [blue.id, red.id]);
     assert.equal(world.get(red.soldiers[0], 'soldier').meleeEngaged, false);
     world.get(red.soldiers[0], 'mesh').root.position.x = 1;
@@ -100,6 +117,7 @@ describe('melee opponent assignment', () => {
     const world = new World();
     const blue = addSquad(world, 'blue', 0, 1, 'melee');
     const red = addSquad(world, 'red', 1, 4);
+    blue.squad.forcedTarget = red.id;
     world.get(red.soldiers[0], 'soldier').hp = 0;
     Object.assign(world.get(red.soldiers[1], 'soldier'), { cloaked: true, revealTimer: 0 });
     world.get(red.soldiers[2], 'soldier')._flyStage = 2;

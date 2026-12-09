@@ -1,5 +1,10 @@
 import { MELEE_RANGE } from '../entities/soldier-aim.js';
 
+export function playerMeleeRequiresOrder(world: any, squadId: number, squad: any, mode: string, playerTeam: string): boolean {
+  return mode === 'melee' && squad.team === playerTeam
+    && !world.has(squadId, 'computer') && !world.has(squadId, 'laneCreep');
+}
+
 interface Fighter {
   id: number;
   squadId: number;
@@ -8,20 +13,24 @@ interface Fighter {
   position: { distanceToSquared(other: any): number };
   initiates: boolean;
   responds: boolean;
+  manual: boolean;
   preferredSquad: number | null;
   previousTarget: number | null;
   wasEngaged: boolean;
 }
 
 /** Assign stable opponents once per tick, before either team's combat runs. */
-export function updateMeleeEngagements(world: any, squadIds: number[], defaultMode = 'ranged'): void {
+export function updateMeleeEngagements(world: any, squadIds: number[], defaultMode = 'ranged', playerTeam = 'blue'): void {
   const fighters: Fighter[] = [];
   const byId = new Map<number, Fighter>();
   for (const squadId of squadIds) {
     const squad = world.get(squadId, 'squad');
     if (!squad) continue;
     const retreating = !!squad.moveOrder && !squad.attackMove;
+    const mode = squad.attackMode || defaultMode;
     const preferredSquad = world.get(squad.forcedSoldierId, 'soldier')?.squadId ?? squad.forcedTarget ?? null;
+    const manual = playerMeleeRequiresOrder(world, squadId, squad, mode, playerTeam);
+    const mayEngage = !manual || world.has(preferredSquad, 'squad') || (!!squad.moveOrder && squad.attackMove);
     for (const id of squad.soldiers || []) {
       if (id == null) continue;
       const soldier = world.get(id, 'soldier');
@@ -32,11 +41,11 @@ export function updateMeleeEngagements(world: any, squadIds: number[], defaultMo
       soldier.meleeTargetId = null;
       soldier.meleeEngaged = false;
       if (!root || soldier.hp <= 0 || squad.flyOrder || (soldier._flyStage || 0) > 0 || (soldier.flyAlt || 0) > 0.1) continue;
-      const responds = !retreating && !soldier.scatter && !(soldier.stagger > 0);
+      const responds = mayEngage && !retreating && !soldier.scatter && !(soldier.stagger > 0);
       const fighter: Fighter = {
         id, squadId, soldier, squad, position: root.position,
-        initiates: responds && !squad.stopped && (squad.attackMode || defaultMode) === 'melee',
-        responds, preferredSquad, previousTarget, wasEngaged,
+        initiates: responds && !squad.stopped && mode === 'melee',
+        responds, manual, preferredSquad, previousTarget, wasEngaged,
       };
       fighters.push(fighter);
       byId.set(id, fighter);
@@ -54,7 +63,7 @@ export function updateMeleeEngagements(world: any, squadIds: number[], defaultMo
   const assign = (attacker: Fighter, target: Fighter): void => {
     targets.set(attacker.id, target.id);
     incoming.set(target.id, (incoming.get(target.id) || 0) + 1);
-    if (!targets.has(target.id) && target.responds) {
+    if (!targets.has(target.id) && target.responds && (!target.manual || canTarget(target, attacker))) {
       targets.set(target.id, attacker.id);
       incoming.set(attacker.id, (incoming.get(attacker.id) || 0) + 1);
     }
@@ -101,7 +110,7 @@ export function updateMeleeEngagements(world: any, squadIds: number[], defaultMo
     const releaseRange = fighter.wasEngaged || target.wasEngaged ? MELEE_RANGE + 1.6 : MELEE_RANGE;
     if (fighter.position.distanceToSquared(target.position) <= releaseRange * releaseRange) {
       if (fighter.responds) fighter.soldier.meleeEngaged = true;
-      if (target.responds) target.soldier.meleeEngaged = true;
+      if (target.responds && (!target.manual || targets.get(target.id) === id)) target.soldier.meleeEngaged = true;
     }
   }
   for (const fighter of fighters) {
