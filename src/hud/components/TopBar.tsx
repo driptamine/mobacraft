@@ -2,7 +2,7 @@ import { useState, useEffect, type JSX } from 'react';
 import {necronGlowMode,setNecronGlowMode,type NecronGlowMode} from '../../fx/necron-aurora.js';
 import { LIGHTING_CHANGED, lightingMode, setLightingMode, shadowsEnabled, setShadowsEnabled } from '../../render/lighting.js';
 import { qualityTier } from '../../core/scene.js';
-import { world, PLAYER, controlBoth, canCommand, requisition, energy, kills, startTime, getPowerRate, getRequisitionRate, getRenderBackend, isBackendSwitching, supportsWebGPU, getBackendError, _gridVariant } from '../../core/scene.js';
+import { world, renderer, PLAYER, controlBoth, canCommand, requisition, energy, kills, startTime, getPowerRate, getRequisitionRate, getRenderBackend, isBackendSwitching, supportsWebGPU, getBackendError, _gridVariant } from '../../core/scene.js';
 import { getFactionTeamcolor, getFactionTeamcolourScheme, getFactionTeamcolourSchemes, setFactionTeamcolourScheme, TEAMCOLOUR_SLOT } from '../../factions.js';
 import { teamcolorHex } from '../../ui/teamcolour.js';
 import type { TeamcolourRGB } from '../../ui/teamcolour.js';
@@ -64,6 +64,9 @@ export function TopBar(): JSX.Element {
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(elapsed % 60).padStart(2, '0');
   const timer = `${minutes}:${seconds}`;
+  const renderInfo = renderer?.info?.render;
+  // WebGPU's calls counts render invocations. Its draw counter is separate.
+  const drawCalls = renderInfo?.drawCalls ?? renderInfo?.calls;
 
   const bldCount = world ? world.query('building').length + world.query('structure').length : 0;
   const squadCount = world ? world.query('squad').filter((id: number) => canCommand(world.get(id, 'squad')?.team)).length : 0;
@@ -137,6 +140,7 @@ export function TopBar(): JSX.Element {
       </ImmortalBtn>
       <TbSection>
         <TbStat title="FPS — frames per second"><span className="val">{getFps()} FPS</span></TbStat>
+        <TbStat title="Draw calls per rendered frame"><span className="val">{drawCalls ?? '—'} DRAW CALLS</span></TbStat>
         <TbStat title="GAME TIME — elapsed match time"><span className="val">{timer}</span></TbStat>
         <TbStat title="KILLS — enemies destroyed">💀<span className="val">{kills}</span></TbStat>
         <TerrainSelect onChange={(e) => window.setTerrain?.(e.target.value)}>
