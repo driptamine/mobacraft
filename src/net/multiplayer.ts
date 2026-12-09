@@ -809,7 +809,7 @@ function _injectSkirmishUI(): void {
   overlay.innerHTML = [
     '<div class="webTransport-panel webTransport-panel-skirmish mp-shell">',
     '<div id="skirmish-step-maps">',
-    '<header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>SINGLE PLAYER</small></span><h1>SELECT BATTLEFIELD</h1><span class="mp-session">OFFLINE</span></header>',
+    '<header class="mp-heading"><span class="mp-brand">MOBACRAFT <small>SINGLE PLAYER</small></span><h1>SELECT BATTLEFIELD</h1><span class="mp-session">OFFLINE</span></header>',
     '<div class="webTransport-map-body">',
     '<div id="skirmish-map-grid" class="webTransport-map-grid"></div>',
     '<div id="skirmish-map-detail" class="webTransport-map-detail"></div>',
@@ -818,7 +818,7 @@ function _injectSkirmishUI(): void {
     '<div style="display:flex;gap:8px;margin-top:8px"><button id="skirmish-back-btn" class="webTransport-button webTransport-offline">‹ BACK</button></div>',
     '</div>',
     '<div id="skirmish-step-slots" style="display:none">',
-    '<header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>SINGLE PLAYER</small></span><h1>SKIRMISH SETUP</h1><span class="mp-session">OFFLINE</span></header>',
+    '<header class="mp-heading"><span class="mp-brand">MOBACRAFT <small>SINGLE PLAYER</small></span><h1>SKIRMISH SETUP</h1><span class="mp-session">OFFLINE</span></header>',
     '<div class="mp-columns">',
     '<section class="mp-left"><div class="mp-metal mp-list-frame"><h2 class="mp-tab">Players List</h2><div id="skirmish-slot-panel" class="mp-inset"></div></div>',
     '<footer class="mp-parchment"><div id="skirmish-actions"></div><p id="skirmish-slots-status"></p></footer>',

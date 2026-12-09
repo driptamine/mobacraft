@@ -404,7 +404,7 @@ export function _injectConnectUI() {
   overlay.id = 'webTransport-connect-overlay';
   overlay.innerHTML = [
     '<div class="webTransport-panel">',
-    '<div class="webTransport-title">⚡ GRIMCRAFT MULTIPLAYER</div>',
+    '<div class="webTransport-title">⚡ MOBACRAFT MULTIPLAYER</div>',
     '<div class="webTransport-subtitle">WebTransport / QUIC</div>',
     '<div id="webTransport-map-wrap">',
     '<div class="webTransport-map-label">MAP</div>',
@@ -661,7 +661,7 @@ export function showConnectOverlay(mode = 'multiplayer') {
   }
   const title = document.querySelector('#webTransport-connect-overlay .webTransport-title');
   if (title) {
-    title.textContent = isSkirmish ? 'GRIMCRAFT SKIRMISH' : '⚡ GRIMCRAFT MULTIPLAYER';
+    title.textContent = isSkirmish ? 'MOBACRAFT SKIRMISH' : '⚡ MOBACRAFT MULTIPLAYER';
   }
   const subtitle = document.querySelector('#webTransport-connect-overlay .webTransport-subtitle');
   if (subtitle) {

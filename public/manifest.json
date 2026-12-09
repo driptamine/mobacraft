@@ -1,6 +1,6 @@
 {
-  "name": "GRIMCRAFT — RTS",
-  "short_name": "GRIMCRAFT",
+  "name": "MOBACRAFT — RTS",
+  "short_name": "MOBACRAFT",
   "description": "Real-time strategy game built with Three.js / ECS",
   "start_url": "index.html",
   "display": "standalone",

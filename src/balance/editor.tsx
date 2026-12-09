@@ -95,7 +95,7 @@ function BalanceEditor() {
       const data = await response.json();
       if (signatureRef.current === startedSignature) { setResult(data);setStatus('Тест завершён. Расчёт и выстрелы выполнил Go-сервер.'); }
     } catch (error) {
-      if (!controller.signal.aborted) setStatus(error instanceof TypeError ? 'Нет соединения с Go. Запустите grimcraft-go на порту 8080.' : `Тест не выполнен: ${(error as Error).message}`);
+      if (!controller.signal.aborted) setStatus(error instanceof TypeError ? 'Нет соединения с Go. Запустите mobacraft-go на порту 8080.' : `Тест не выполнен: ${(error as Error).message}`);
     } finally { if (request.current === controller) setRunning(false); }
   }
   const fields: [keyof BalanceWeapon, string, number, number, number, string][] = [
@@ -103,7 +103,7 @@ function BalanceEditor() {
     ['minimumDamage', 'Minimum Damage · Min.D', 0, 1e6, .1, ''], ['refire', 'Refire Rate', .05, 300, .05, ' с'], ['range', 'Range', 0, 1000, .5, ''],
   ];
   return <div className="balance-app">
-    <header className="balance-header"><div className="balance-header-inner"><a className="balance-brand" href="/"><span className="balance-brand-mark" aria-hidden="true">G</span> GrimCraft <span>Balance Editor</span></a><nav aria-label="Разделы редактора"><a href="#balance-arsenal">Арсенал</a><button onClick={() => { setTab('test');document.getElementById('balance-profile')?.scrollIntoView(); }}>Тестовая арена</button><a href="/" className="balance-link">В игру ↗</a></nav></div></header>
+    <header className="balance-header"><div className="balance-header-inner"><a className="balance-brand" href="/"><span className="balance-brand-mark" aria-hidden="true">M</span> MOBACRAFT <span>Balance Editor</span></a><nav aria-label="Разделы редактора"><a href="#balance-arsenal">Арсенал</a><button onClick={() => { setTab('test');document.getElementById('balance-profile')?.scrollIntoView(); }}>Тестовая арена</button><a href="/" className="balance-link">В игру ↗</a></nav></div></header>
     <section className="balance-toolbar" aria-label="Мод">
       <label>Название<input aria-label="Название мода" value={mod.name} onChange={event => change({ ...mod, name: event.target.value })} /></label>
       <label>ID<input aria-label="ID мода" value={mod.id} onChange={event => change({ ...mod, id: event.target.value })} /></label>

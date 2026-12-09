@@ -1,10 +1,10 @@
 // Keep the standalone editor outside the game's dependency graph at startup.
 if (/^\/balance\/?$/.test(location.pathname)) {
-  document.title = 'Balance Editor · GrimCraft';
+  document.title = 'Balance Editor · MOBACRAFT';
   document.body.replaceChildren();
   void import('./balance/editor.jsx').then(module => module.mountBalanceEditor());
 } else if (/^\/projectiles\/?$/.test(location.pathname)) {
-  document.title = 'Projectiles · GrimCraft';
+  document.title = 'Projectiles · MOBACRAFT';
   document.body.replaceChildren();
   void import('./ui/hero-shot-preview.js').then(module => module.mountHeroShotPreview());
 } else {

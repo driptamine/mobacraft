@@ -145,7 +145,7 @@ export async function injectMainMenu() {
   overlay.id = 'grimcraft-main-menu';
   overlay.innerHTML = [
     '<div class="main-menu-side">',
-    '<div class="main-menu-title">GRIMCRAFT</div>',
+    '<div class="main-menu-title">MOBACRAFT</div>',
     '<div class="main-menu-art">200 × 200</div>',
     '<div id="main-menu-list" class="main-menu-list"></div>',
     '</div>',

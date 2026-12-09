@@ -30,7 +30,7 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
   const connection = panel.querySelector<HTMLElement>('#webTransport-connect-form')!;
   panel.classList.add('mp-shell');
   panel.innerHTML = `
-    <header class="mp-heading"><span class="mp-brand">GRIMCRAFT <small>MULTIPLAYER</small></span><h1></h1><label class="mp-session"><span id="mp-server-status">CONNECTING TO GO…</span><input id="mp-username" aria-label="Player name" maxlength="32"></label></header>
+    <header class="mp-heading"><span class="mp-brand">MOBACRAFT <small>MULTIPLAYER</small></span><h1></h1><label class="mp-session"><span id="mp-server-status">CONNECTING TO GO…</span><input id="mp-username" aria-label="Player name" maxlength="32"></label></header>
     <div class="mp-columns">
       <section class="mp-left"><div class="mp-metal mp-list-frame"><h2 class="mp-tab" id="mp-list-title"></h2><div id="mp-list" class="mp-inset"></div></div>
         <footer class="mp-parchment"><div id="mp-actions"></div><p id="mp-hint"></p></footer>

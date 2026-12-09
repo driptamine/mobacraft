@@ -101,7 +101,7 @@ export function TopBar(): JSX.Element {
         <TbSep />
         <TbStat title="STRATEGIC POINTS — captured/total">🚩<span className="val">{capCount}/{spIds.length}</span></TbStat>
       </TbSection>
-      <TbTitle>▸ GRIMCRAFT ◂</TbTitle>
+      <TbTitle>▸ MOBACRAFT ◂</TbTitle>
       <ImmortalBtn
         className={infantryImmortal ? 'on' : ''}
         onClick={() => setInfantryImmortal(!infantryImmortal)}

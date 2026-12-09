@@ -196,7 +196,7 @@ export function WikiArticlePage({ article, footer }: { article: WikiArticle; foo
   return (
     <WikiWrap>
       <WikiCrumbs>
-        <WikiLink href="../../index.html">GRIMCRAFT</WikiLink>
+        <WikiLink href="../../index.html">MOBACRAFT</WikiLink>
         {` / WIKI / ${article.title.toUpperCase()}`}
       </WikiCrumbs>
       <WikiTitle>{article.title}</WikiTitle>

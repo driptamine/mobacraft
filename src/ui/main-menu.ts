@@ -332,7 +332,7 @@ export async function injectMainMenu(): Promise<void> {
   overlay.id = 'grimcraft-main-menu';
   overlay.innerHTML = [
     '<div class="main-menu-side">',
-    '<div class="main-menu-title">GRIMCRAFT</div>',
+    '<div class="main-menu-title">MOBACRAFT</div>',
     '<div class="main-menu-art">200 × 200</div>',
     '<button id="main-menu-donate" class="main-menu-btn main-menu-donate" type="button">♥ DONATE</button>',
     '<div id="main-menu-donate-popup" class="main-menu-donate-popup" style="display:none"><a href="https://patreon.com/driptamine" target="_blank" rel="noopener">patreon.com/driptamine</a></div>',
