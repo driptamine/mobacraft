@@ -1,22 +1,28 @@
 import * as THREE from 'three';
-import { scene, camera, canvas, setGridVariant } from '../core/scene.js';
+import { scene, camera, canvas, setGridVariant, addBeforeRender, removeBeforeRender } from '../core/scene.js';
 import { loadGltf, type GltfContainer } from '../render/gltf-models.js';
 import { mapFileUrl, fetchMapJson, type MapLoadProgress } from './map-source.js';
 import { clearSgbMap } from './sgb-upload.js';
 import { clearTerrainMesh } from './terrain-upload.js';
 import { _snapTerrainBegin } from '../systems/terrain.js';
 import { sampleDotaHeight, type DotaSurface } from './dota-surface.js';
-import { makeDotaWaterSampler } from './dota-water.js';
+import { installDotaWater, makeDotaWaterSampler } from './dota-water.js';
 
 let active: GltfContainer | null = null;
 let surface: DotaSurface | null = null;
 let waterHeightAt: ReturnType<typeof makeDotaWaterSampler> | undefined;
+let river: ReturnType<typeof installDotaWater>;
 let generation = 0;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), point = new THREE.Vector3();
 
 export function clearDotaMap(): void {
   generation++;
   waterHeightAt = undefined;
+  if (river) {
+    removeBeforeRender(river.update);
+    river.dispose();
+    river = undefined;
+  }
   if (!active) return;
   if (window.__sgbTerrainRoot === active.scene) {
     window.__sgbTerrainRoot = null;
@@ -57,6 +63,8 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
   active = model;
   surface = data as DotaSurface;
   model.scene.name = 'DotaSkirmishMap';
+  river = installDotaWater(model.scene, surface);
+  if (river) addBeforeRender(river.update);
   model.scene.traverse((node: any) => {
     if (!node.isMesh) return;
     // The baked heightfield handles ground picking. Visual map meshes never
