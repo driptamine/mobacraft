@@ -400,8 +400,10 @@ export function classifyGPU(rendererName: unknown): 'low' | 'high' {
 // Self-tuning DPR ladder driven by the live FPS meter: step down when slow
 // for ~1s, step back up after ~5s of headroom. Pure logic (node-testable);
 // the frame loop applies returned ratios via setPixelRatio + setSize.
-export const DPR_LADDER = [2, 1.5, 1.25, 1];
+export const DPR_LADDER = [2, 1.5, 1.25, 1, .75, .5];
 const DPR_LOW_FPS = 30;
+const DPR_SEVERE_FPS = 15;
+const DPR_SEVERE_FRAMES = 15;
 const DPR_HIGH_FPS = 55;
 const DPR_DOWN_FRAMES = 60;
 const DPR_UP_FRAMES = 300;
@@ -423,13 +425,12 @@ export function createDynamicResolution(cap: number): DynamicResolution {
       return DPR_LADDER[idx];
     },
     tick(fps: number) {
-      if (DPR_LADDER[idx] <= 1) {
-        return null;
-      }
-      if (fps < DPR_LOW_FPS) {
+      const severe = fps > 0 && fps <= DPR_SEVERE_FPS;
+      const slow = fps > 0 && fps < DPR_LOW_FPS && DPR_LADDER[idx] > 1;
+      if (severe || slow) {
         lowStreak += 1;
         highStreak = 0;
-        if (lowStreak >= DPR_DOWN_FRAMES && idx < DPR_LADDER.length - 1) {
+        if (lowStreak >= (severe ? DPR_SEVERE_FRAMES : DPR_DOWN_FRAMES) && idx < DPR_LADDER.length - 1) {
           idx += 1;
           lowStreak = 0;
           return DPR_LADDER[idx];

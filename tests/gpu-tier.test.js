@@ -99,7 +99,7 @@ describe('dynamic resolution', () => {
     assert.equal(dyn.ratio(), 2);
   });
 
-  it('steps down after sustained slowness and never below 1', () => {
+  it('steps down to native resolution under ordinary load', () => {
     const dyn = createDynamicResolution(2);
     assert.equal(dyn.tick(60), null);
     for (let i = 0; i < 59; i++) {
@@ -108,9 +108,19 @@ describe('dynamic resolution', () => {
     assert.equal(dyn.tick(20), 1.5);
     assert.equal(dyn.ratio(), 1.5);
     for (let i = 0; i < 120; i++) {
-      dyn.tick(10);
+      dyn.tick(20);
     }
     assert.equal(dyn.ratio(), 1);
+  });
+
+  it('drops below native resolution under severe load and can recover at DPR 1', () => {
+    const dyn = createDynamicResolution(1.5);
+    for (let i = 0; i < 30; i++) dyn.tick(0);
+    assert.equal(dyn.ratio(), 1.5);
+    for (let i = 0; i < 60; i++) dyn.tick(12);
+    assert.equal(dyn.ratio(), .5);
+    for (let i = 0; i < 1200; i++) dyn.tick(60);
+    assert.equal(dyn.ratio(), 1.5);
   });
 
   it('steps back up after sustained headroom, never above the cap', () => {
