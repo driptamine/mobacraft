@@ -55,6 +55,7 @@ function LightingControls(): JSX.Element {
 }
 
 export function TopBar(): JSX.Element {
+  const [showDrawCalls, setShowDrawCalls] = useState(false);
   const [auraMode,setAuraMode]=useState<NecronGlowMode>(necronGlowMode);
   useEffect(()=>{const refresh=()=>setAuraMode(necronGlowMode());window.addEventListener('necron-glow-changed',refresh);return()=>window.removeEventListener('necron-glow-changed',refresh)},[]);
   const showAuraControl=world&&[...world.query('squad'),...world.query('structure')].some((id:number)=>(world.get(id,'squad')||world.get(id,'structure'))?.faction==='necrons');
@@ -64,7 +65,7 @@ export function TopBar(): JSX.Element {
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(elapsed % 60).padStart(2, '0');
   const timer = `${minutes}:${seconds}`;
-  const renderInfo = renderer?.info?.render;
+  const renderInfo = showDrawCalls ? renderer?.info?.render : undefined;
   // WebGPU's calls counts render invocations. Its draw counter is separate.
   const drawCalls = renderInfo?.drawCalls ?? renderInfo?.calls;
 
@@ -140,7 +141,17 @@ export function TopBar(): JSX.Element {
       </ImmortalBtn>
       <TbSection>
         <TbStat title="FPS — frames per second"><span className="val">{getFps()} FPS</span></TbStat>
-        <TbStat title="Draw calls per rendered frame"><span className="val">{drawCalls ?? '—'} DRAW CALLS</span></TbStat>
+        <ImmortalBtn
+          type="button"
+          className={showDrawCalls ? 'on' : ''}
+          aria-pressed={showDrawCalls}
+          onClick={() => setShowDrawCalls(visible => !visible)}
+        >
+          DRAW CALLS
+        </ImmortalBtn>
+        {showDrawCalls && (
+          <TbStat title="Draw calls per rendered frame"><span className="val">{drawCalls ?? '—'}</span></TbStat>
+        )}
         <TbStat title="GAME TIME — elapsed match time"><span className="val">{timer}</span></TbStat>
         <TbStat title="KILLS — enemies destroyed">💀<span className="val">{kills}</span></TbStat>
         <TerrainSelect onChange={(e) => window.setTerrain?.(e.target.value)}>
