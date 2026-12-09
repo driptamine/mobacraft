@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import { groupDotaScenery } from '../src/maps/dota-visibility.js';
+
+test('region culling follows the camera and retains offscreen casters and hidden props', () => {
+  const root = new THREE.Group();
+  root.position.x = 50;
+  const mesh = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+  const left = mesh(), right = mesh(), hidden = mesh(), caster = mesh();
+  right.position.x = 100;
+  hidden.visible = false;
+  caster.castShadow = true;
+  const castingTree = new THREE.Group().add(caster);
+  root.add(left, right, hidden, castingTree);
+  root.updateWorldMatrix(true, true);
+  const update = groupDotaScenery(root);
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+  for (const coordinateSystem of [THREE.WebGLCoordinateSystem, THREE.WebGPUCoordinateSystem]) {
+    camera.coordinateSystem = coordinateSystem;
+    camera.updateProjectionMatrix();
+    for (const x of [50, 150, 50]) {
+      camera.position.set(x, 0, 10);
+      update(camera);
+      assert.equal(left.parent.visible, x === 50);
+      assert.equal(right.parent.visible, x === 150);
+      assert.equal(hidden.visible, false);
+      assert.equal(castingTree.parent, root);
+      assert.equal(castingTree.visible, true);
+      assert.deepEqual(right.getWorldPosition(new THREE.Vector3()).toArray(), [150, 0, 0]);
+    }
+  }
+});
+
+test('a batch spanning two regions stays visible when only its distant instance is in view', () => {
+  const root = new THREE.Group();
+  const batch = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 2);
+  batch.setMatrixAt(1, new THREE.Matrix4().makeTranslation(100, 0, 0));
+  root.add(batch);
+  root.updateWorldMatrix(true, true);
+  const update = groupDotaScenery(root);
+  const camera = new THREE.PerspectiveCamera(40, 1, .1, 50);
+  camera.position.set(100, 0, 5);
+  update(camera);
+  assert.ok(batch.parent.visible);
+});

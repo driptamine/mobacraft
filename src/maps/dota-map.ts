@@ -7,6 +7,7 @@ import { clearTerrainMesh } from './terrain-upload.js';
 import { _snapTerrainBegin } from '../systems/terrain.js';
 import { sampleDotaHeight, type DotaSurface } from './dota-surface.js';
 import { installDotaWater, makeDotaWaterSampler } from './dota-water.js';
+import { groupDotaScenery } from './dota-visibility.js';
 import { batchDotaProps } from './dota-prop-batches.js';
 
 let active: GltfContainer | null = null;
@@ -14,6 +15,7 @@ let surface: DotaSurface | null = null;
 let waterHeightAt: ReturnType<typeof makeDotaWaterSampler> | undefined;
 let river: ReturnType<typeof installDotaWater>;
 let disposePropBatches: (() => void) | undefined;
+let updateScenery: (() => void) | undefined;
 let generation = 0;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), point = new THREE.Vector3();
 
@@ -37,6 +39,8 @@ function bindWaterToggle(): void {
 
 export function clearDotaMap(): void {
   generation++;
+  if (updateScenery) removeBeforeRender(updateScenery);
+  updateScenery = undefined;
   waterHeightAt = undefined;
   if (river) {
     removeBeforeRender(river.update);
@@ -115,6 +119,9 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
       node.matrixAutoUpdate = false;
       node.matrixWorldAutoUpdate = false;
     });
+    const cullScenery = groupDotaScenery(model.scene);
+    updateScenery = () => cullScenery(camera);
+    addBeforeRender(updateScenery);
   }
   waterHeightAt = makeDotaWaterSampler(model.scene);
   window.__sgbTerrainRoot = model.scene;
