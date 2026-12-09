@@ -363,8 +363,17 @@ export function _makeFactionSoldierMesh(container: GltfContainer, teamKey: strin
   // Keep every clip (including unmapped/death clips) reachable for teardown.
   root._instanceData = instance;
 
+  // Siege GLBs use the raw model dimensions. Apply the in-game scale above
+  // the animated rig so the world position, selection ring and hitbox keep their sizes.
+  const modelScale = metaPayload.unitType === 'radiant_siege_creep' ? .65
+    : metaPayload.unitType === 'dire_siege_creep' ? .8 : 1;
+  const modelParent = modelScale === 1 ? root : new THREE.Group();
+  if (modelParent !== root) {
+    modelParent.scale.setScalar(modelScale);
+    root.add(modelParent);
+  }
   instance.rootNodes.forEach((rootNode) => {
-    root.add(rootNode);
+    modelParent.add(rootNode);
     rootNode.visible = true;
   });
 
