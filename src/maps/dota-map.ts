@@ -15,6 +15,24 @@ let river: ReturnType<typeof installDotaWater>;
 let generation = 0;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), point = new THREE.Vector3();
 
+function bindWaterToggle(): void {
+  const button = document.querySelector<HTMLButtonElement>('#dota-water-toggle');
+  if (!button) return;
+  const water = river;
+  button.hidden = !water;
+  button.onclick = null;
+  if (!water) return;
+  const paint = () => {
+    button.textContent = `ВОДА: ${water.visible ? 'ВКЛ.' : 'ВЫКЛ.'}`;
+    button.setAttribute('aria-pressed', String(water.visible));
+  };
+  button.onclick = () => {
+    water.setVisible(!water.visible);
+    paint();
+  };
+  paint();
+}
+
 export function clearDotaMap(): void {
   generation++;
   waterHeightAt = undefined;
@@ -22,6 +40,7 @@ export function clearDotaMap(): void {
     removeBeforeRender(river.update);
     river.dispose();
     river = undefined;
+    bindWaterToggle();
   }
   if (!active) return;
   if (window.__sgbTerrainRoot === active.scene) {
@@ -65,6 +84,7 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
   model.scene.name = 'DotaSkirmishMap';
   river = installDotaWater(model.scene, surface);
   if (river) addBeforeRender(river.update);
+  bindWaterToggle();
   model.scene.traverse((node: any) => {
     if (!node.isMesh) return;
     // The baked heightfield handles ground picking. Visual map meshes never

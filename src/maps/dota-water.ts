@@ -5,7 +5,14 @@ const riverSurface = /\/water_generic_000(?:_slope)?\.vmat$/i;
 const shoreSprite = /\/water_edges_0[01]\.vmat$/i;
 const waterEffect = /\/(?:water_flow|riverflow|(?:fountain_)?waterfall_\w+)\.vmat$/i;
 
-function makeRippleTextures() {
+const WATER_VISIBILITY_KEY = 'mobacraft.dotaWaterVisible';
+
+function savedVisibility(): boolean {
+  try { return localStorage.getItem(WATER_VISIBILITY_KEY) !== 'false'; }
+  catch { return true; }
+}
+
+function makeRippleTexture() {
   const size = 128;
   const normals = new Uint8Array(size * size * 4);
   const normal = new THREE.Vector3();
@@ -23,29 +30,28 @@ function makeRippleTextures() {
       normals.set([(normal.x + 1) * 127.5, (normal.y + 1) * 127.5, (normal.z + 1) * 127.5, 255], i);
     }
   }
-  const swell = new THREE.DataTexture(normals, size, size);
-  const capillary = swell.clone();
-  capillary.repeat.set(2.7, 2.7);
-  capillary.rotation = .74;
-  for (const texture of [swell, capillary]) {
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.magFilter = THREE.LinearFilter;
-    texture.minFilter = THREE.LinearMipmapLinearFilter;
-    texture.generateMipmaps = true;
-    texture.needsUpdate = true;
-  }
-  return { swell, capillary };
+  const texture = new THREE.DataTexture(normals, size, size);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 interface DotaWater {
+  readonly visible: boolean;
+  setVisible(visible: boolean): void;
   update(): void;
   dispose(): void;
 }
 
 /** Paint the authored river geometry so banks and water heights stay aligned. */
 export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): DotaWater | undefined {
-  let ripples: ReturnType<typeof makeRippleTextures> | undefined;
-  const replacements = new Map<THREE.Material, THREE.MeshPhysicalMaterial>();
+  let ripple: THREE.DataTexture | undefined;
+  let visible = savedVisibility();
+  const visuals = new Map<THREE.Mesh, boolean>();
+  const replacements = new Map<THREE.Material, THREE.MeshStandardMaterial>();
   const originalMeshes: { mesh: THREE.Mesh; geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[] }[] = [];
   const shallow = new THREE.Color(0x9fc6cc), deep = new THREE.Color(0x386f82);
   const tint = new THREE.Color();
@@ -59,7 +65,9 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
       node.visible = false;
       return;
     }
-    if (materials.every(mat => waterEffect.test(mat.userData.vmat?.Name ?? '') && mat.userData.vmat?.IntParams?.F_ADDITIVE_BLEND)) {
+    const isWaterEffect = materials.every(mat => waterEffect.test(mat.userData.vmat?.Name ?? ''));
+    if (isWaterEffect) visuals.set(node, node.visible);
+    if (isWaterEffect && materials.every(mat => mat.userData.vmat?.IntParams?.F_ADDITIVE_BLEND)) {
       // These sprites encode empty areas in black for additive compositing.
       node.renderOrder = 2;
       for (const mat of materials) {
@@ -70,7 +78,8 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
     }
     if (!materials.every(mat => mat instanceof THREE.MeshStandardMaterial && riverSurface.test(mat.userData.vmat?.Name ?? ''))) return;
 
-    ripples ??= makeRippleTextures();
+    visuals.set(node, node.visible);
+    ripple ??= makeRippleTexture();
     const positions = node.geometry.getAttribute('position');
     const uv = new Float32Array(positions.count * 2);
     const colors = new Float32Array(positions.count * 4);
@@ -80,7 +89,7 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
       const depth = Math.max(0, point.y - sampleDotaHeight(surface, point.x, point.z));
       const absorption = 1 - Math.exp(-1.8 * depth);
       tint.lerpColors(shallow, deep, absorption).toArray(colors, i * 4);
-      colors[i * 4 + 3] = .2 + .8 * absorption;
+      colors[i * 4 + 3] = .34 + .58 * absorption;
       uv[i * 2] = point.x / 22;
       uv[i * 2 + 1] = point.z / 22;
     }
@@ -89,17 +98,14 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
     node.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     node.geometry.deleteAttribute('tangent');
     node.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
-    const layers = ripples;
+    const normalMap = ripple;
     const waterMaterials = materials.map(original => {
       let water = replacements.get(original);
       if (!water) {
-        water = new THREE.MeshPhysicalMaterial({
+        // Alpha blending keeps the river translucent without a transmission pass.
+        water = new THREE.MeshStandardMaterial({
           vertexColors: true, transparent: true, depthWrite: false,
-          ior: 1.333, transmission: .63, thickness: .65, roughness: .22,
-          attenuationColor: new THREE.Color(0x6293a4), attenuationDistance: 2.5,
-          normalMap: layers.swell, normalScale: new THREE.Vector2(.42, .42),
-          clearcoat: .24, clearcoatRoughness: .18,
-          clearcoatNormalMap: layers.capillary, clearcoatNormalScale: new THREE.Vector2(.32, .32),
+          roughness: .28, normalMap, normalScale: new THREE.Vector2(.42, .42),
           side: original.side,
         });
         water.name = original.name;
@@ -110,13 +116,24 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
     });
     node.material = Array.isArray(node.material) ? waterMaterials : waterMaterials[0];
   });
-  if (!ripples) return;
-  const { swell, capillary } = ripples;
+  if (!visuals.size) return;
+  const normalMap = ripple;
+  const applyVisibility = () => {
+    for (const [mesh, originallyVisible] of visuals) mesh.visible = visible && originallyVisible;
+  };
+  applyVisibility();
   return {
+    get visible() { return visible; },
+    setVisible(enabled) {
+      visible = enabled;
+      applyVisibility();
+      try { localStorage.setItem(WATER_VISIBILITY_KEY, String(enabled)); }
+      catch { /* Session setting still works. */ }
+    },
     update() {
+      if (!visible || !normalMap) return;
       const seconds = performance.now() / 1000;
-      swell.offset.set((seconds * .012) % 1, -(seconds * .009) % 1);
-      capillary.offset.set((seconds * .028) % 1, (seconds * .016) % 1);
+      normalMap.offset.set((seconds * .012) % 1, -(seconds * .009) % 1);
     },
     dispose() {
       for (const { mesh, geometry, material } of originalMeshes) {
@@ -125,8 +142,8 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
         mesh.material = material;
       }
       for (const material of replacements.values()) material.dispose();
-      swell.dispose();
-      capillary.dispose();
+      normalMap?.dispose();
+      for (const [mesh, originallyVisible] of visuals) mesh.visible = originallyVisible;
     },
   };
 }

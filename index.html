@@ -473,15 +473,16 @@
     padding:5px 0; cursor:pointer;
   }
   #camera-reset-btn:hover { background:rgba(80,200,255,0.2); color:#fff; }
-  #camera-fps-btn {
-    position:fixed; top:382px; right:12px; z-index:20;
+  #camera-view-controls { position:fixed; top:382px; right:12px; z-index:20; display:flex; gap:6px; }
+  #camera-fps-btn, #dota-water-toggle {
     background:rgba(8,18,28,0.92); border:1px solid rgba(80,200,255,0.35);
     color:#50c8ff; font-family:'Courier New',monospace;
     font-size:9px; letter-spacing:.12em; padding:5px 10px;
     cursor:pointer; transition:all .15s; pointer-events:all;
     display:flex; align-items:center; gap:5px;
   }
-  #camera-fps-btn:hover { background:rgba(80,200,255,0.15); border-color:#50c8ff; color:#fff; }
+  #dota-water-toggle[hidden] { display:none; }
+  #camera-fps-btn:hover, #dota-water-toggle:hover { background:rgba(80,200,255,0.15); border-color:#50c8ff; color:#fff; }
   #camera-fps-btn.active { background:rgba(80,200,255,0.18); border-color:#50c8ff; color:#fff; }
 
   /* ── Nodes Panel ─────────────────────────────────────────────────── */
@@ -902,7 +903,10 @@
   <button id="camera-reset-btn" onclick="resetCameraPanel()">↺ RESET</button>
 </div>
 
-<button id="camera-fps-btn" onclick="toggleCameraFps()">◉ FIRST-PERSON: OFF</button>
+<div id="camera-view-controls">
+  <button id="dota-water-toggle" type="button" aria-pressed="true" hidden>ВОДА: ВКЛ.</button>
+  <button id="camera-fps-btn" onclick="toggleCameraFps()">◉ FIRST-PERSON: OFF</button>
+</div>
 
 <button id="switch-faction-btn" onclick="switchFaction()">⇄ SWITCH FACTION</button>
 
