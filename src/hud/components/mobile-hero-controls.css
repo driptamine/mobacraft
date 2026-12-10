@@ -122,3 +122,24 @@
   height: 10px;
   accent-color: #70d89c;
 }
+
+.mobile-camera-zoom {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 136px);
+  left: max(8px, env(safe-area-inset-left));
+  z-index: 11;
+  display: flex;
+  gap: 4px;
+}
+
+.mobile-camera-zoom button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #edf4f7;
+  background: #131e27f5;
+  border: 1px solid #63839a;
+  border-radius: 10px;
+  font: 600 24px system-ui, sans-serif;
+  touch-action: manipulation;
+}
