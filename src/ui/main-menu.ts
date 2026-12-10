@@ -1,3 +1,4 @@
+import { RENDER_SCALES, renderScale, setRenderScale } from '../render/render-scale.js';
 // Startup main menu (right side): 200x200 art placeholder + section buttons.
 // Skirmish opens its own map-list panel; Multi-player opens the connect
 // overlay; the rest are stub screens until those sections exist. Only
@@ -209,6 +210,20 @@ function renderSettings(): void {
   title.className = 'main-menu-stub-title';
   title.textContent = 'Settings';
   list.appendChild(title);
+  const scaleLabel = document.createElement('label');
+  scaleLabel.className = 'main-menu-setting';
+  scaleLabel.textContent = 'Разрешение рендера';
+  const scaleSelect = document.createElement('select');
+  scaleSelect.id = 'render-scale';
+  scaleSelect.className = 'main-menu-btn';
+  scaleSelect.add(new Option('Авто (адаптивное)', 'auto'));
+  for (const scale of RENDER_SCALES) {
+    scaleSelect.add(new Option(`${scale * 100}%`, String(scale)));
+  }
+  scaleSelect.value = String(renderScale);
+  scaleSelect.addEventListener('change', () => setRenderScale(scaleSelect.value));
+  scaleLabel.appendChild(scaleSelect);
+  list.appendChild(scaleLabel);
   const lightButton = document.createElement('button');
   lightButton.type = 'button';lightButton.className = 'main-menu-btn';lightButton.id = 'lighting-mode';
   const paintLight = () => {
@@ -347,6 +362,8 @@ export async function injectMainMenu(): Promise<void> {
     '.main-menu-art { width:200px; height:200px; margin:0 auto; border:1px solid rgba(80,200,255,0.4); background:#06101f; display:flex; align-items:center; justify-content:center; color:#50c8ff; font-size:11px; letter-spacing:.2em; }',
     '.main-menu-list { display:flex; flex-direction:column; gap:8px; }',
     '.main-menu-btn { padding:10px; background:rgba(80,200,255,0.08); border:1px solid rgba(80,200,255,0.35); color:#cfeaff; font-family:\'Courier New\',monospace; font-size:12px; letter-spacing:.15em; cursor:pointer; text-align:center; }',
+    '.main-menu-setting { display:grid; gap:5px; color:#cfeaff; font:12px system-ui,sans-serif; }',
+    '#render-scale { width:100%; min-height:44px; background:#0b1828; }',
     '.main-menu-btn:hover { background:rgba(80,200,255,0.18); }',
     '.main-menu-stub-title { font-size:14px; letter-spacing:.2em; color:#ffc850; text-align:center; margin-top:4px; }',
     '.main-menu-stub-note { font-size:9px; letter-spacing:.2em; color:rgba(255,255,255,0.5); text-align:center; margin-bottom:6px; }',

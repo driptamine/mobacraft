@@ -1,3 +1,4 @@
+import { renderScale } from '../render/render-scale.js';
 import { clearHeroEffects } from '../heroes/hero-effects.js';
 import { clearHeroAbilityTarget } from '../input/hero-abilities.js';
 import * as THREE from 'three';
@@ -360,9 +361,10 @@ export async function bootGame(loadHooks: any = {}, { deferMatch = false } = {})
   }
 
   // Dynamic resolution: drop DPR a step while slow, restore with headroom.
-  const dynRes = createDynamicResolution(
-    pixelRatioForTier(qualityTier(), window.devicePixelRatio),
-  );
+  const automaticCap = () => pixelRatioForTier(qualityTier(), window.devicePixelRatio);
+  let autoCap = automaticCap();
+  let dynRes = createDynamicResolution(autoCap);
+  let previousScale = renderScale;
 
   _frameTick = () => {
     const now = performance.now();
@@ -370,8 +372,18 @@ export async function bootGame(loadHooks: any = {}, { deferMatch = false } = {})
     lastTime = now;
     setDeltaTime(deltaTime);
     tickFps(now);
-    const dynRatio = dynRes.tick(getFps());
-    if (dynRatio !== null && renderer) {
+    const scale = renderScale;
+    if (scale === 'auto') {
+      const cap = automaticCap();
+      if (previousScale !== 'auto' || autoCap !== cap) {
+        autoCap = cap;
+        dynRes = createDynamicResolution(cap);
+      }
+      dynRes.tick(getFps());
+    }
+    previousScale = scale;
+    const dynRatio = scale === 'auto' ? dynRes.ratio() : scale;
+    if (renderer && renderer.getPixelRatio() !== dynRatio) {
       renderer.setPixelRatio(dynRatio);
       renderer.setSize(window.innerWidth, window.innerHeight);
     }

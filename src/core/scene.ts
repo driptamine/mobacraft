@@ -1,3 +1,4 @@
+import { renderScale } from '../render/render-scale.js';
 import * as THREE from 'three';
 import { BASE_REQUISITION_RATE, LISTENING_POST_REQUISITION_RATES, startingResources, pointRequisitionRate } from './economy.js';
 import { playerFaction } from '../factions.js';
@@ -742,7 +743,7 @@ export function cycleQualityTier() {
 
 export function applyRendererSettings(r: any) {
   const tier = qualityTier();
-  r.setPixelRatio(pixelRatioForTier(tier, window.devicePixelRatio));
+  r.setPixelRatio(renderScale === 'auto' ? pixelRatioForTier(tier, window.devicePixelRatio) : renderScale);
   r.setSize(window.innerWidth, window.innerHeight);
   if (r.shadowMap) {
     // The shadow switch is independent of quality; low uses a smaller map.
