@@ -238,8 +238,8 @@ const _fpsRay = new THREE.Raycaster();
 // null and the radius check still applies. markerSx/markerSy keep the
 // click marker on the canvas click; without them the marker drops at
 // the destination.
-export function issueGroundOrder(point: THREE.Vector3, opts: { strategicPointEntityId?: unknown; markerSx?: number | null; markerSy?: number | null } = {}): void {
-  const { strategicPointEntityId = null, markerSx = null, markerSy = null } = opts;
+export function issueGroundOrder(point: THREE.Vector3, opts: { strategicPointEntityId?: unknown; markerSx?: number | null; markerSy?: number | null; quiet?: boolean } = {}): void {
+  const { strategicPointEntityId = null, markerSx = null, markerSy = null, quiet = false } = opts;
   if(window._multiplayerMode && window._networkSchema===2){
     if(selBuildings.length && !selSquads.length && selBuilder==null){
       for(const id of selBuildings)sendSkirmishCommand({SetRally:{building_id:id,target:point}});
@@ -247,11 +247,13 @@ export function issueGroundOrder(point: THREE.Vector3, opts: { strategicPointEnt
       const ids=[...selSquads,...(selBuilder!=null?[selBuilder]:[])];
       sendSkirmishCommand({MoveUnits:{ids,target:point,point_id:strategicPointEntityId??_spIdAt(point.x,point.z)}});
     }
+    if (quiet) return;
     if(markerSx!==null&&markerSy!==null)spawnMoveMarker(markerSx,markerSy);else spawnMoveMarkerAt(point);
     updateHUD();
     return;
   }
   const mark = (): void => {
+    if (quiet) return;
     if (markerSx !== null && markerSy !== null) spawnMoveMarker(markerSx, markerSy);
     else spawnMoveMarkerAt(point);
   };

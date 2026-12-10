@@ -1,0 +1,129 @@
+#hud-root .mobile-hero-hud {
+  height: 0;
+  border: 0;
+}
+
+.mobile-hero-hud .mobile-hero-map {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 48px);
+  left: max(8px, env(safe-area-inset-left));
+}
+
+.mobile-hero-map > div { width: 80px; min-width: 80px; padding: 0; border: 0; }
+.mobile-hero-map canvas { width: 80px; height: 80px; }
+.mobile-hero-hud .hero-inventory {
+  position: fixed;
+  bottom: calc(56px + env(safe-area-inset-bottom));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(154px, 42vw);
+  min-width: 0;
+}
+
+.mobile-hero-hud .hero-inventory > .hero-item-slots { display: none; }
+.mobile-hero-hud .hero-shop-open { min-height: 44px; }
+
+.mobile-hero-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #edf4f7;
+  font: 600 12px system-ui, sans-serif;
+  --mobile-bottom: calc(8px + env(safe-area-inset-bottom));
+  --mobile-left: max(8px, env(safe-area-inset-left));
+  --mobile-right: max(8px, env(safe-area-inset-right));
+  --mobile-stick: clamp(80px, 23vw, 116px);
+}
+
+.mobile-hero-controls button, .mobile-hero-controls select {
+  pointer-events: auto;
+  touch-action: manipulation;
+  min-height: 44px;
+  color: inherit;
+  background: #131e27f5;
+  border: 1px solid #63839a;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.mobile-hero-options {
+  position: absolute;
+  bottom: var(--mobile-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.mobile-hero-options :is(select, button) { padding: 0 8px; }
+
+.mobile-hero-controls .mobile-hero-stick {
+  position: absolute;
+  left: var(--mobile-left);
+  bottom: calc(var(--mobile-bottom) + 100px);
+  width: var(--mobile-stick);
+  height: var(--mobile-stick);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #131e27b8;
+  touch-action: none;
+  user-select: none;
+}
+
+.mobile-hero-stick span {
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #7ac6e5;
+  pointer-events: none;
+}
+
+.mobile-hero-actions {
+  position: absolute;
+  bottom: calc(var(--mobile-bottom) + 100px);
+  right: var(--mobile-right);
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.mobile-hero-controls .mobile-hero-attack {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border-color: #e49b70;
+  background: #5a2a20ee;
+  font-size: 15px;
+}
+
+.mobile-hero-actions .hero-abilities { position: static; width: auto; pointer-events: none; }
+.mobile-hero-actions .hero-ability-list { grid-template-columns: repeat(2, 48px); }
+.mobile-hero-actions .hero-ability-list button { height: 48px; align-content: center; }
+.mobile-hero-actions .hero-ability-name { display: none; }
+.mobile-hero-actions .hero-abilities p, .mobile-hero-status { max-width: 145px; background: #10191eeb; padding: 4px 6px; border-radius: 4px; }
+.mobile-hero-controls[data-layout="mirrored"] .mobile-hero-stick { left: auto; right: var(--mobile-right); }
+.mobile-hero-controls[data-layout="mirrored"] .mobile-hero-actions { right: auto; left: var(--mobile-left); justify-items: start; }
+.mobile-hero-controls[data-layout="mirrored"] .hero-abilities p { margin-left: 0; }
+
+@media (orientation: landscape) {
+  .mobile-hero-controls .mobile-hero-stick, .mobile-hero-actions { bottom: var(--mobile-bottom); }
+}
+
+@media (orientation: landscape) and (min-width: 760px) {
+  .mobile-hero-actions .hero-ability-list { grid-template-columns: repeat(4, 48px); }
+}
+
+.mobile-hero-health {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  width: 100%;
+  height: 10px;
+  accent-color: #70d89c;
+}
+
+body:has(.mobile-hero-hud) #camera-view-controls {
+  top: calc(env(safe-area-inset-top) + 46px);
+  right: max(8px, env(safe-area-inset-right));
+}

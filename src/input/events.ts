@@ -39,6 +39,7 @@ import { isDecalHoverEnabled } from '../maps/sgb-decals.js';
 import { _apcEjectPassengers } from '../core/systems.js';
 import { disposeObj } from '../render/three-helpers.js';
 import { cancelBuild, setGhostPending } from './build-ghost.js';
+import { mobileHero, mobileLayout, selectMobileHero } from './mobile-hero.js';
 import { initTouchControls } from './touch-controls.js';
 import {
   POINT_HOVER_RADIUS, POINT_HOVER_SEGMENTS, _hideRangeCircles, _lastGroundPt, _lastHoverPickT, _mouseEntered, _mouseX, _mouseY, _rangeCirclesVisible, altDown, altOrbitLast, isAltOrbiting, isOrbiting, isSelecting, keys, rightDown, rightDragStartPos, rightLastPos, selEnd, selStart,
@@ -157,6 +158,7 @@ export function setupPointerEvents(): void {
   };
   let pendingHoverRefresh = false;
   let orbitPointer: number | null = null;
+  let mapTap: { pointer: number; x: number; y: number; hero: number } | null = null;
   const refreshIndicators = addBeforeRender(() => {
     if (pendingHoverRefresh && !isShooterMode() && !isSelecting && !isAltOrbiting && !rightDown) {
       pendingHoverRefresh = false;
@@ -193,6 +195,14 @@ export function setupPointerEvents(): void {
     // mouse path run would fire a shot on every look-drag start.
     if (event.pointerType === 'touch' && isShooterMode()) {
       return;
+    }
+    if (event.pointerType === 'touch' && event.isPrimary && mobileLayout === 'tap' && !pendingHeroAbility) {
+      const hero = mobileHero();
+      if (hero !== undefined) {
+        mapTap = { pointer: event.pointerId, x: event.clientX, y: event.clientY, hero };
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
     }
     if (event.altKey && event.pointerType !== 'touch' && !isShooterMode()) {
       orbitPointer = event.pointerId;
@@ -489,6 +499,7 @@ export function setupPointerEvents(): void {
     if (event.altKey) setAltOrbitLast({ x: event.clientX, y: event.clientY });
   });
   canvas.addEventListener('pointercancel', (event) => {
+    if (mapTap?.pointer === event.pointerId) mapTap = null;
     if (event.pointerId !== orbitPointer) return;
     orbitPointer = null;
     setIsAltOrbiting(false);
@@ -507,6 +518,15 @@ export function setupPointerEvents(): void {
     }
     if (isCameraLocked(camera)) {
       setIsSelecting(false);setIsAltOrbiting(false);setRightDown(false);setIsOrbiting(false);
+      return;
+    }
+    if (mapTap?.pointer === event.pointerId) {
+      const tap = mapTap;
+      mapTap = null;
+      if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 12
+        && !tryHeroAbilityClick(event.clientX, event.clientY, 0) && selectMobileHero(tap.hero)) {
+        issueRightClick(event.clientX, event.clientY);
+      }
       return;
     }
     if ((event.button === 0 || event.button === 2) && tryHeroAbilityClick(event.clientX, event.clientY, event.button)) return;

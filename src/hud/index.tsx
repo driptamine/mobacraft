@@ -11,10 +11,33 @@ import { ReinforceButtonsPanel } from './components/ReinforceBtnPanel.jsx';
 import { ActionsGrid } from './components/ActionsGrid.jsx';
 import { HeroAbilities } from './components/HeroAbilities.jsx';
 import { HeroItems } from './components/HeroItems.jsx';
+import { MobileHeroControls } from './components/MobileHeroControls.jsx';
+import { mobileHero } from '../input/mobile-hero.js';
+import { isTouchDevice } from '../input/touch-controls.js';
 import { CaptureBars } from './components/CaptureBars.jsx';
 
 function HUDApp(): JSX.Element {
   useHUDVersion('hud');
+  return <HUDLayout />;
+}
+
+function HUDLayout(): JSX.Element {
+  const touch = isTouchDevice();
+  return touch ? <TouchHUD /> : <DesktopHUD />;
+}
+
+function TouchHUD(): JSX.Element {
+  useHUDVersion('topbar');
+  const id = mobileHero();
+  if (id === undefined) return <DesktopHUD />;
+  return <HudContainer className="mobile-hero-hud">
+    <div className="mobile-hero-map"><Minimap /></div>
+    <HeroItems />
+    <MobileHeroControls key={id} id={id} />
+  </HudContainer>;
+}
+
+function DesktopHUD(): JSX.Element {
   return (
     <HudContainer>
       <Minimap />
