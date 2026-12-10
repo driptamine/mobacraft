@@ -792,7 +792,14 @@
     margin-top:2px; letter-spacing:.04em;
   }
 
-  /* Capture progress bars (styled via Linaria primitives in js/hud) */
+  /* Hide the desktop map and debug tools on mobile. */
+  @media (pointer: coarse), (max-width: 700px) {
+    :is(#model-upload-btn, #terrain-upload-btn, #grid-toggle-btn, #nodes-toggle-btn,
+        #scatter-btn, #entities-toggle-btn, #decals-panel-btn, #pathfinding-panel-btn,
+        #combat-panel-btn, #camera-panel-btn, #switch-faction-btn) {
+      display: none;
+    }
+  }
 </style>
 </head>
 <body>
