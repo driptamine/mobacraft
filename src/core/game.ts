@@ -53,6 +53,7 @@ import {
   initInput, setupPointerEvents, tickCamera, cancelBuild, _rangeCirclesVisible, _showRangeCircles,
   clearAirfieldRallyMarker, clearRallyMarker, keys,
 } from './input.js';
+import { tickMobileCamera } from '../input/mobile-hero.js';
 import { syncTouchControls } from '../input/touch-controls.js';
 import { DEFAULT_CAMERA_ALPHA, DEFAULT_CAMERA_BETA, DEFAULT_CAMERA_RADIUS, MAX_ZOOM_RADIUS, setInitialCameraAlpha } from '../render/camera-zoom.js';
 import { rebindDecalPointerActions } from '../maps/sgb-decals.js';
@@ -374,8 +375,6 @@ export async function bootGame(loadHooks: any = {}, { deferMatch = false } = {})
       renderer.setPixelRatio(dynRatio);
       renderer.setSize(window.innerWidth, window.innerHeight);
     }
-    updateShadowFollow();
-
     if (!gameOver && !paused && pendingMatchLoads === 0 && world) {
       world.tick(deltaTime);
       for (let i = grenadeCallbacks.length - 1; i >= 0; i--) {
@@ -430,6 +429,8 @@ export async function bootGame(loadHooks: any = {}, { deferMatch = false } = {})
     }
 
     tickCamera(deltaTime);
+    tickMobileCamera(deltaTime);
+    updateShadowFollow();
     tickFirstPerson(deltaTime, keys);
     syncTouchControls();
 

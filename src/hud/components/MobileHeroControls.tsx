@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { selSquads, world } from '../../core/scene.js';
 import { clearHeroAbilityTarget, pendingHeroAbility } from '../../input/hero-abilities.js';
 import { attackWithMobileHero, canUseMobileHero, centerMobileHero, MOBILE_LAYOUTS, mobileHero, mobileLayout,
-  selectMobileHero, setMobileLayout, steerMobileHero, type MobileLayout } from '../../input/mobile-hero.js';
+  finishMobileCameraSteering, selectMobileHero, setMobileLayout, steerMobileHero, type MobileLayout } from '../../input/mobile-hero.js';
 import { clearUnitCommand, stopSelectedTroops } from '../../input/unit-commands.js';
 import { HeroAbilities } from './HeroAbilities.jsx';
 import './mobile-hero-controls.css';
@@ -28,6 +28,7 @@ export function MobileHeroControls({ id }: { id: number }) {
     const active = stick.current;
     if (!active) return;
     stick.current = null;
+    finishMobileCameraSteering();
     window.clearInterval(active.timer);
     setKnob({ x: 0, y: 0 });
     if (stop && active.moving && stillSelected(active)) stopSelectedTroops();
@@ -50,12 +51,15 @@ export function MobileHeroControls({ id }: { id: number }) {
     if (!active) return;
     if (!stillSelected(active) || !canUseMobileHero() || mobileHero() !== id) { release(true); return; }
     if (Math.hypot(active.x, active.y) < .25) {
-      if (active.moving) stopSelectedTroops();
+      if (active.moving) {
+        stopSelectedTroops();
+        finishMobileCameraSteering();
+      }
       active.moving = false;
       return;
     }
     steerMobileHero(id, active.x, active.y);
-    centerMobileHero(id);
+    if (!active.moving) centerMobileHero(id, true);
     active.moving = true;
   }
 

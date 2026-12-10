@@ -1,3 +1,4 @@
+import { cancelMobileCameraFollow } from '../../input/mobile-hero.js';
 import type { JSX, MouseEvent as ReactMouseEvent } from 'react';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
@@ -185,6 +186,7 @@ export function Minimap(): JSX.Element {
     if (!camera) {
       return;
     }
+    cancelMobileCameraFollow();
     camera.target = minimapWorld(e);
     if (isDotaMap(window._currentMapKey || '')) camera.target.y = _groundAt(camera.target.x, camera.target.z);
   };

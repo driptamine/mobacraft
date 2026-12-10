@@ -55,20 +55,43 @@ function LightingControls(): JSX.Element {
 }
 
 export function TopBar(): JSX.Element {
+  const [mobile, setMobile] = useState(() => window.matchMedia('(pointer: coarse), (max-width: 700px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(pointer: coarse), (max-width: 700px)');
+    const refresh = () => setMobile(query.matches);
+    query.addEventListener('change', refresh);
+    return () => query.removeEventListener('change', refresh);
+  }, []);
   const [showDrawCalls, setShowDrawCalls] = useState(false);
   const [auraMode,setAuraMode]=useState<NecronGlowMode>(necronGlowMode);
   useEffect(()=>{const refresh=()=>setAuraMode(necronGlowMode());window.addEventListener('necron-glow-changed',refresh);return()=>window.removeEventListener('necron-glow-changed',refresh)},[]);
-  const showAuraControl=world&&[...world.query('squad'),...world.query('structure')].some((id:number)=>(world.get(id,'squad')||world.get(id,'structure'))?.faction==='necrons');
   useHUDVersion('topbar');
 
-  const elapsed = Math.floor((Date.now() - startTime) / 1000);
-  const minutes = Math.floor(elapsed / 60);
-  const seconds = String(elapsed % 60).padStart(2, '0');
-  const timer = `${minutes}:${seconds}`;
   const renderInfo = showDrawCalls ? renderer?.info?.render : undefined;
   // WebGPU's calls counts render invocations. Its draw counter is separate.
   const drawCalls = renderInfo?.drawCalls ?? renderInfo?.calls;
 
+  const performanceStats = <>
+    <TbStat title="FPS — frames per second"><span className="val">{getFps()} FPS</span></TbStat>
+    <ImmortalBtn
+      type="button"
+      className={showDrawCalls ? 'on' : ''}
+      aria-pressed={showDrawCalls}
+      onClick={() => setShowDrawCalls(visible => !visible)}
+    >
+      DRAW CALLS
+    </ImmortalBtn>
+    {showDrawCalls && (
+      <TbStat title="Draw calls per rendered frame"><span className="val">{drawCalls ?? '—'}</span></TbStat>
+    )}
+  </>;
+  if (mobile) return <TopBarDiv><TbSection>{performanceStats}</TbSection></TopBarDiv>;
+
+  const showAuraControl=world&&[...world.query('squad'),...world.query('structure')].some((id:number)=>(world.get(id,'squad')||world.get(id,'structure'))?.faction==='necrons');
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const minutes = Math.floor(elapsed / 60);
+  const seconds = String(elapsed % 60).padStart(2, '0');
+  const timer = `${minutes}:${seconds}`;
   const bldCount = world ? world.query('building').length + world.query('structure').length : 0;
   const squadCount = world ? world.query('squad').filter((id: number) => canCommand(world.get(id, 'squad')?.team)).length : 0;
   const builderCount = world ? world.query('builder').length : 0;
@@ -140,18 +163,7 @@ export function TopBar(): JSX.Element {
         {useNewInfantryModel('guardsman') ? 'IG MODEL: NEW' : 'IG MODEL: OLD'}
       </ImmortalBtn>
       <TbSection>
-        <TbStat title="FPS — frames per second"><span className="val">{getFps()} FPS</span></TbStat>
-        <ImmortalBtn
-          type="button"
-          className={showDrawCalls ? 'on' : ''}
-          aria-pressed={showDrawCalls}
-          onClick={() => setShowDrawCalls(visible => !visible)}
-        >
-          DRAW CALLS
-        </ImmortalBtn>
-        {showDrawCalls && (
-          <TbStat title="Draw calls per rendered frame"><span className="val">{drawCalls ?? '—'}</span></TbStat>
-        )}
+        {performanceStats}
         <TbStat title="GAME TIME — elapsed match time"><span className="val">{timer}</span></TbStat>
         <TbStat title="KILLS — enemies destroyed">💀<span className="val">{kills}</span></TbStat>
         <TerrainSelect onChange={(e) => window.setTerrain?.(e.target.value)}>

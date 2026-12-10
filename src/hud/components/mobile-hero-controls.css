@@ -122,8 +122,3 @@
   height: 10px;
   accent-color: #70d89c;
 }
-
-body:has(.mobile-hero-hud) #camera-view-controls {
-  top: calc(env(safe-area-inset-top) + 46px);
-  right: max(8px, env(safe-area-inset-right));
-}

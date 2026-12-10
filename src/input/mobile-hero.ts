@@ -66,9 +66,38 @@ export function selectMobileHero(id: number): boolean {
   return true;
 }
 
-export function centerMobileHero(id: number): void {
-  const position = world.get(id, 'squad').position;
-  camera.target.set(position.x, _groundAt(position.x, position.z), position.z);
+let cameraFollow: { world: typeof world; id: number; steering: boolean } | null = null;
+const cameraGoal = new Vector3();
+
+export function centerMobileHero(id: number, steering = false): void {
+  cameraFollow = { world, id, steering };
+}
+
+export function finishMobileCameraSteering(): void {
+  if (cameraFollow) cameraFollow.steering = false;
+}
+
+export function cancelMobileCameraFollow(): void {
+  cameraFollow = null;
+}
+
+export function tickMobileCamera(deltaTime: number): void {
+  if (!cameraFollow) return;
+  const { id, steering } = cameraFollow;
+  if (cameraFollow.world !== world || !canUseMobileHero() || !ownedHero(id) || !selSquads.includes(id)) {
+    cancelMobileCameraFollow();
+    return;
+  }
+  const squad = world.get(id, 'squad');
+  const soldier = squad.soldiers.find((sid: number | null) => sid != null && world.get(sid, 'soldier')?.hp > 0);
+  const position = world.get(soldier, 'mesh')?.root?.position ?? squad.position;
+  cameraGoal.set(position.x, _groundAt(position.x, position.z), position.z);
+  // Ease each rendered frame, independently of joystick orders and network snapshots.
+  camera.target.lerp(cameraGoal, 1 - Math.exp(-10 * deltaTime));
+  if (!steering && camera.target.distanceToSquared(cameraGoal) < .0025) {
+    camera.target.copy(cameraGoal);
+    cancelMobileCameraFollow();
+  }
 }
 
 export function steerMobileHero(id: number, x: number, y: number): void {
