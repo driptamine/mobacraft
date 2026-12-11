@@ -6,7 +6,8 @@ import { initHeroInventory } from '../items/inventory.js';
 import { hasAnimatedConstruction, CONSTRUCTION_DELIVERY_TIME } from '../render/construction-animation.js';
 import type { ConstructionPhases } from '../render/construction-animation.js';
 import { hasMeasuredFootprint, selectionFootprint } from '../core/structure-footprint.js';
-import { makeStructureSelRing } from '../meshes/hud.js';
+import { makeMobileCreepHpBar, makeStructureSelRing } from '../meshes/hud.js';
+import { isMobileTouchDevice } from '../input/touch-device.js';
 
 import {
   scene,
@@ -413,7 +414,9 @@ export function createSoldierEntity(world: any, squadId: any, formIdx: number, u
   const creepKind = laneCreepKind(unitType);
   const isHero = heroNames.has(unitType);
   const healthBarWidth = isHero ? 2.8 : creepKind === 'siege' ? 2.2 : creepKind ? 1.7 : 1.2;
-  const hpBar = makeHpBar(healthBarWidth, squadComponent.team, isHero);
+  const hpBar = creepKind && isMobileTouchDevice()
+    ? makeMobileCreepHpBar(healthBarWidth, squadComponent.team)
+    : makeHpBar(healthBarWidth, squadComponent.team, isHero);
   hpBar.visible = false;
   let reloadBar: any = null;
   if (isGrenadier) {

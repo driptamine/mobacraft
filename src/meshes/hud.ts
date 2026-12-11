@@ -90,7 +90,80 @@ export function makeHpBar(width: number, teamKey: string, hero = false): AnyGrou
 }
 
 
+const CREEP_BAR_FRAME_WIDTH = 64;
+const CREEP_BAR_FRAME_HEIGHT = 8;
+const CREEP_BAR_ATLAS_SIDE = 8;
+const CREEP_BAR_LEVELS = CREEP_BAR_ATLAS_SIDE ** 2;
+const creepBarMaterials = new Map<boolean, THREE.MeshBasicMaterial>();
+
+function creepBarMaterial(friendly: boolean): THREE.MeshBasicMaterial {
+  const cached = creepBarMaterials.get(friendly);
+  if (cached) return cached;
+
+  const width = CREEP_BAR_FRAME_WIDTH * CREEP_BAR_ATLAS_SIDE;
+  const height = CREEP_BAR_FRAME_HEIGHT * CREEP_BAR_ATLAS_SIDE;
+  const pixels = new Uint8Array(width * height * 4);
+  const fill = friendly ? [69, 255, 135] : [255, 69, 51];
+  const frame = [0, 0, 0];
+  const empty = [41, 41, 41];
+  for (let level = 0; level < CREEP_BAR_LEVELS; level++) {
+    const offsetX = (level % CREEP_BAR_ATLAS_SIDE) * CREEP_BAR_FRAME_WIDTH;
+    const offsetY = Math.floor(level / CREEP_BAR_ATLAS_SIDE) * CREEP_BAR_FRAME_HEIGHT;
+    const filled = Math.round((CREEP_BAR_FRAME_WIDTH - 2) * level / (CREEP_BAR_LEVELS - 1));
+    for (let y = 0; y < CREEP_BAR_FRAME_HEIGHT; y++) {
+      for (let x = 0; x < CREEP_BAR_FRAME_WIDTH; x++) {
+        const border = x === 0 || y === 0 || x === CREEP_BAR_FRAME_WIDTH - 1 || y === CREEP_BAR_FRAME_HEIGHT - 1;
+        const color = border ? frame : x <= filled ? fill : empty;
+        const offset = ((offsetY + y) * width + offsetX + x) * 4;
+        pixels[offset] = color[0];
+        pixels[offset + 1] = color[1];
+        pixels[offset + 2] = color[2];
+        pixels[offset + 3] = 255;
+      }
+    }
+  }
+  const map = new THREE.DataTexture(pixels, width, height);
+  map.colorSpace = THREE.LinearSRGBColorSpace;
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false });
+  material.userData.shared = true;
+  creepBarMaterials.set(friendly, material);
+  return material;
+}
+
+export function makeMobileCreepHpBar(width: number, teamKey: string): AnyGroup {
+  const group = mkGroup('hpgrp_creep') as AnyGroup;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.07, 0.29), creepBarMaterial(teamKey === PLAYER));
+  plane.name = 'hpcreep';
+  plane.rotation.x = -Math.PI / 2;
+  plane.renderOrder = 2;
+  plane.userData.pickable = false;
+  plane.raycast = () => {};
+  group.add(plane);
+  group._creepHpUv = plane.geometry.getAttribute('uv');
+  updateHpBar(group, 1);
+  return group;
+}
+
 export function updateHpBar(group: AnyGroup, percentage: number): void {
+  if (group._creepHpUv) {
+    const level = Math.round((CREEP_BAR_LEVELS - 1) * THREE.MathUtils.clamp(percentage, 0, 1));
+    if (group._creepHpLevel === level) return;
+    group._creepHpLevel = level;
+    const cell = 1 / CREEP_BAR_ATLAS_SIDE;
+    const x = (level % CREEP_BAR_ATLAS_SIDE) * cell;
+    const y = Math.floor(level / CREEP_BAR_ATLAS_SIDE) * cell;
+    const insetX = cell / (2 * CREEP_BAR_FRAME_WIDTH);
+    const insetY = cell / (2 * CREEP_BAR_FRAME_HEIGHT);
+    const uv = group._creepHpUv as THREE.BufferAttribute;
+    uv.setXY(0, x + insetX, y + cell - insetY);
+    uv.setXY(1, x + cell - insetX, y + cell - insetY);
+    uv.setXY(2, x + insetX, y + insetY);
+    uv.setXY(3, x + cell - insetX, y + insetY);
+    uv.needsUpdate = true;
+    return;
+  }
   group._fg.scale.x = Math.max(0.001, percentage);
   // Anchor the full end at +X: three.js mirrors the old left-handed view, so
   // +X is screen-left and the bar depletes from screen-right like before.
