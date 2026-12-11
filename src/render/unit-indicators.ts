@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { heroNames } from '../../stats/races/heroes.js';
 import { laneCreepKind } from '../../stats/races/dota/creeps.js';
 
 interface HoverMeta {
@@ -153,7 +154,25 @@ const healthBarCameraUp = new THREE.Vector3();
 const healthBarOrbitDirection = new THREE.Vector3();
 const healthBarUnitKinds = ['soldier', 'builder', 'apc', 'vehicle', 'jet'];
 
-/** Face bars toward the camera, using overhead anchors for lane creeps. */
+const heroHeadAnchors = new WeakMap<THREE.Object3D, THREE.Object3D>();
+
+function heroHeadAnchor(root: THREE.Object3D): THREE.Object3D {
+  let anchor = heroHeadAnchors.get(root);
+  if (anchor) return anchor;
+  anchor = root.getObjectByName('head') ?? root.getObjectByName('Head_0');
+  if (!anchor) {
+    root.traverse(node => {
+      if (!anchor && node instanceof THREE.Bone && /^(?:FK_)?Head(?:_?0|_?1)?(?:_JNT)?$/i.test(node.name)) {
+        anchor = node;
+      }
+    });
+  }
+  anchor ??= root;
+  heroHeadAnchors.set(root, anchor);
+  return anchor;
+}
+
+/** Face bars toward the camera, using overhead anchors for heroes and lane creeps. */
 export function faceHealthBarsToCamera(world: any, camera: THREE.Camera | null, groundAt: (x: number, z: number) => number = () => 0): void {
   if (!world || !camera) return;
   camera.getWorldQuaternion(healthBarCameraRotation);
@@ -172,8 +191,14 @@ export function faceHealthBarsToCamera(world: any, camera: THREE.Camera | null, 
     const bar = mesh?.hpBar;
     if (!bar?.visible) continue;
     const kind = healthBarUnitKinds.find((kind) => world.has(id, kind));
-    const creep = kind === 'soldier' ? laneCreepKind(world.get(id, 'soldier')?.unitType) : undefined;
-    if (creep && mesh.root) {
+    const unitType = kind === 'soldier' ? world.get(id, 'soldier')?.unitType : undefined;
+    const creep = laneCreepKind(unitType);
+    if (heroNames.has(unitType) && mesh.root) {
+      const anchor = heroHeadAnchor(mesh.root);
+      anchor.getWorldPosition(bar.position);
+      bar.position.y += anchor === mesh.root ? 4.2 : 0.9;
+      if (bar.parent) bar.parent.worldToLocal(bar.position);
+    } else if (creep && mesh.root) {
       mesh.hpBarAnchor ??= mesh.root.getObjectByName('head') ?? mesh.root.getObjectByName('Head_0') ?? mesh.root;
       mesh.hpBarAnchor.getWorldPosition(bar.position);
       bar.position.y += mesh.hpBarAnchor !== mesh.root ? (creep === 'ranged' ? 1.2 : .85) : creep === 'siege' ? 5.6 : 4.2;
@@ -210,7 +235,7 @@ export function syncUnitHealthBars(world: any, { unitIds = [], builderId = null,
     const soldier = world.get(id, 'soldier');
     const squad = world.get(soldier.squadId, 'squad');
     const creep = laneCreepKind(soldier.unitType);
-    show(id, soldier.hp > 0 && (!!creep || id === hoveredUnitId || selected.has(soldier.squadId) || !!squad?.selected || soldier.squadId === inspectedEnemy));
+    show(id, soldier.hp > 0 && (!!creep || heroNames.has(soldier.unitType) || id === hoveredUnitId || selected.has(soldier.squadId) || !!squad?.selected || soldier.squadId === inspectedEnemy));
   }
   for (const id of world.query('builder', 'mesh')) {
     const builder = world.get(id, 'builder');

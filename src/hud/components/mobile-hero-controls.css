@@ -141,15 +141,6 @@
 }
 .mobile-hero-controls[data-layout="mirrored"] .mobile-hero-actions :is(p, .mobile-hero-status) { direction: ltr; }
 
-.mobile-hero-health {
-  position: absolute;
-  top: calc(47px + env(safe-area-inset-top));
-  left: calc(var(--mobile-left) + 92px);
-  width: calc(100% - var(--mobile-left) - var(--mobile-right) - 92px);
-  height: 12px;
-  accent-color: #70d89c;
-}
-
 .mobile-camera-zoom {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 136px);

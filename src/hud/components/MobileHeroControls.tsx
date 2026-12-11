@@ -97,13 +97,7 @@ export function MobileHeroControls({ id, shop }: { id: number; shop: ReactNode }
     if (event.pointerId === stick.current?.pointer) release(true);
   }
 
-  const squad = world.get(id, 'squad');
-  const soldier = squad?.soldiers.map((soldierId: number | null) =>
-    soldierId == null ? null : world.get(soldierId, 'soldier')).find(unit => unit?.hp > 0);
-
   return <section className="mobile-hero-controls" data-layout={layout} aria-label="Управление героем">
-    {soldier?.maxHp > 0 && <meter className="mobile-hero-health" aria-label="Здоровье героя"
-      min={0} max={soldier.maxHp} value={Math.ceil(soldier.hp)} />}
     {layout !== 'tap' && <div className="mobile-hero-stick-zone" aria-label="Зона движения"
       data-targeting={!!pendingHeroAbility}
       onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} />}

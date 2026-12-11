@@ -278,6 +278,33 @@ describe('health bar camera alignment', () => {
 });
 
 describe('selected and hovered unit health bars', () => {
+  it('keeps unselected hero health above the animated head and hides it on death', () => {
+    const f = fixture();
+    const hero = f.add('soldier');
+    hero.unit.unitType = 'shadow_fiend';
+    hero.root.position.set(2, 7, 4);
+    const head = new THREE.Bone();
+    head.name = 'Head0_JNT';
+    head.position.set(0, 3, 0);
+    hero.root.add(head);
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(12, 20, 30);
+    camera.lookAt(hero.root.position);
+
+    syncUnitHealthBars(f.world);
+    faceHealthBarsToCamera(f.world, camera);
+    assert.ok(hero.hpBar.visible);
+    assert.deepEqual(hero.hpBar.position.toArray(), [2, 10.9, 4]);
+
+    head.position.y = 4;
+    faceHealthBarsToCamera(f.world, camera);
+    assert.deepEqual(hero.hpBar.position.toArray(), [2, 11.9, 4]);
+
+    hero.unit.hp = 0;
+    syncUnitHealthBars(f.world);
+    assert.equal(hero.hpBar.visible, false);
+  });
+
   it('keeps lane creep bars above their heads without a selection', () => {
     const f = fixture();
     const camera = new THREE.PerspectiveCamera(60, 1, .1, 1000);
