@@ -49,8 +49,7 @@ function TouchHUD(): JSX.Element {
   return <>
     {id === undefined ? <DesktopHUD /> : <HudContainer className="mobile-hero-hud">
       <div className="mobile-hero-map"><Minimap /></div>
-      <HeroItems />
-      <MobileHeroControls key={id} id={id} />
+      <MobileHeroControls key={id} id={id} shop={<HeroItems mobile />} />
     </HudContainer>}
     {camera && !isCameraLocked(camera) && !isShooterMode() && <MobileZoom />}
   </>;

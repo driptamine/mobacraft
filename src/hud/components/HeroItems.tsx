@@ -14,7 +14,7 @@ import { setHudHover } from '../../input/camera.js';
 
 const bonusLabels: Record<string, string> = { health: 'Здоровье', strength: 'Сила', agility: 'Ловкость', intelligence: 'Интеллект', damage: 'Урон', armor: 'Броня', attackSpeed: 'Скорость атаки', movementSpeed: 'Скорость передвижения', movementPercent: 'Передвижение, %', healthRegen: 'Восстановление здоровья' };
 
-export function HeroItems(): JSX.Element | null {
+export function HeroItems({ mobile = false }: { mobile?: boolean } = {}): JSX.Element | null {
   useHUDVersion('topbar'); useHUDVersion('health');
   const [open, setOpen] = useState(false), [search, setSearch] = useState(''), [category, setCategory] = useState('all');
   const [selected, setSelected] = useState('item_blink'), [selectedSlot, setSelectedSlot] = useState<number | null>(null), [error, setError] = useState('');
@@ -79,7 +79,7 @@ export function HeroItems(): JSX.Element | null {
     <section className="hero-inventory" aria-label="Предметы героя" onPointerEnter={() => setHudHover(true)} onPointerLeave={() => setHudHover(false)}>
       <div className="hero-inventory-heading"><span>{name || 'ПРЕДМЕТЫ'}</span><b>{Math.floor(inventory?.gold || 0)} G</b></div>
       {slots()}
-      <button className="hero-shop-open" type="button" onClick={() => show()}>МАГАЗИН · ITEMS</button>
+      <button className="hero-shop-open" type="button" onClick={() => show()}>{mobile ? `Магазин · ${Math.floor(inventory?.gold || 0)} G` : 'МАГАЗИН · ITEMS'}</button>
     </section>
     {open && createPortal(<dialog ref={dialog} className="dota-item-shop" aria-label="Магазин предметов Dota" onCancel={close} onClose={close}
       onKeyDown={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>

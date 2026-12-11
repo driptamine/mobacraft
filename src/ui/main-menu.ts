@@ -1,3 +1,4 @@
+import { isMobileTouchDevice } from '../input/touch-device.js';
 import { exitMobileFullscreen } from './mobile-fullscreen.js';
 import { RENDER_SCALES, renderScale, setRenderScale } from '../render/render-scale.js';
 // Startup main menu (right side): 200x200 art placeholder + section buttons.
@@ -347,6 +348,7 @@ export async function injectMainMenu(): Promise<void> {
   }
   const overlay = document.createElement('div');
   overlay.id = 'grimcraft-main-menu';
+  overlay.classList.toggle('main-menu-touch', isMobileTouchDevice());
   overlay.innerHTML = [
     '<div class="main-menu-side">',
     '<div class="main-menu-title">MOBACRAFT</div>',
@@ -363,6 +365,10 @@ export async function injectMainMenu(): Promise<void> {
     '.main-menu-title { font-size:20px; letter-spacing:.3em; color:#50c8ff; text-align:center; }',
     '.main-menu-art { width:200px; height:200px; margin:0 auto; border:1px solid rgba(80,200,255,0.4); background:#06101f; display:flex; align-items:center; justify-content:center; color:#50c8ff; font-size:11px; letter-spacing:.2em; }',
     '.main-menu-list { display:flex; flex-direction:column; gap:8px; }',
+    '#grimcraft-main-menu.main-menu-touch { height:100dvh; overflow-y:auto; overscroll-behavior:contain; align-items:flex-start; padding:max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }',
+    '.main-menu-touch .main-menu-side { width:min(290px, 100%); margin-right:0; padding:12px; gap:8px; }',
+    '.main-menu-touch .main-menu-art { display:none; }',
+    '.main-menu-touch .main-menu-btn { min-height:44px; }',
     '.main-menu-btn { padding:10px; background:rgba(80,200,255,0.08); border:1px solid rgba(80,200,255,0.35); color:#cfeaff; font-family:\'Courier New\',monospace; font-size:12px; letter-spacing:.15em; cursor:pointer; text-align:center; }',
     '.main-menu-setting { display:grid; gap:5px; color:#cfeaff; font:12px system-ui,sans-serif; }',
     '#render-scale { width:100%; min-height:44px; background:#0b1828; }',
