@@ -196,7 +196,7 @@ export function faceHealthBarsToCamera(world: any, camera: THREE.Camera | null, 
     if (heroNames.has(unitType) && mesh.root) {
       const anchor = heroHeadAnchor(mesh.root);
       anchor.getWorldPosition(bar.position);
-      bar.position.y += anchor === mesh.root ? 4.2 : 0.9;
+      bar.position.y += anchor === mesh.root ? 4.95 : 1.65;
       if (bar.parent) bar.parent.worldToLocal(bar.position);
     } else if (creep && mesh.root) {
       mesh.hpBarAnchor ??= mesh.root.getObjectByName('head') ?? mesh.root.getObjectByName('Head_0') ?? mesh.root;

@@ -411,8 +411,9 @@ export function createSoldierEntity(world: any, squadId: any, formIdx: number, u
   }
 
   const creepKind = laneCreepKind(unitType);
-  const healthBarWidth = heroNames.has(unitType) ? 2.8 : creepKind === 'siege' ? 2.2 : creepKind ? 1.7 : 1.2;
-  const hpBar = makeHpBar(healthBarWidth, squadComponent.team);
+  const isHero = heroNames.has(unitType);
+  const healthBarWidth = isHero ? 2.8 : creepKind === 'siege' ? 2.2 : creepKind ? 1.7 : 1.2;
+  const hpBar = makeHpBar(healthBarWidth, squadComponent.team, isHero);
   hpBar.visible = false;
   let reloadBar: any = null;
   if (isGrenadier) {

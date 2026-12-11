@@ -6,14 +6,16 @@ import { hasMeasuredFootprint, selectionFootprint } from '../core/structure-foot
 import type { StructureFootprint, FootprintSite } from '../core/structure-footprint.js';
 
 
-export function makeHpBar(width: number, teamKey: string): AnyGroup {
+export function makeHpBar(width: number, teamKey: string, hero = false): AnyGroup {
+  const height = hero ? 0.32 : 0.22;
+  const frame = hero ? 0.13 : 0.07;
   const group = mkGroup('hpgrp_' + Math.random()) as AnyGroup;
-  const border = mkPlane('hpborder', width + 0.07, 0.22 + 0.07, true);
+  const border = mkPlane('hpborder', width + frame, height + frame, true);
   border.rotation.x = -Math.PI / 2;
   border.position.y = -0.002;
   group.add(border);
   const borderMaterial = new THREE.MeshBasicMaterial();
-  borderMaterial.color = new THREE.Color(0, 0, 0);
+  borderMaterial.color.setHex(hero ? 0x090b0f : 0);
   // Transparent + no depth test/write: bars join the transparent pass AFTER
   // the decals (negative renderOrder) so ground sheets never cover them.
   borderMaterial.transparent = true;
@@ -21,18 +23,18 @@ export function makeHpBar(width: number, teamKey: string): AnyGroup {
   borderMaterial.depthWrite = false;
   border.renderOrder = 2;
   border.material = borderMaterial;
-  const backgroundPlane = mkPlane('hpbg', width, 0.22, true);
+  const backgroundPlane = mkPlane('hpbg', width, height, true);
   backgroundPlane.rotation.x = -Math.PI / 2;
   group.add(backgroundPlane);
   const backgroundMaterial = new THREE.MeshBasicMaterial();
-  backgroundMaterial.color = new THREE.Color(0.16, 0.16, 0.16);
+  backgroundMaterial.color = hero ? new THREE.Color(0x303942) : new THREE.Color(0.16, 0.16, 0.16);
   backgroundMaterial.transparent = true;
   backgroundMaterial.depthTest = false;
   backgroundMaterial.depthWrite = false;
   backgroundPlane.renderOrder = 2;
   backgroundPlane.material = backgroundMaterial;
 
-  const foregroundPlane = mkPlane('hpfg', width, 0.22, true);
+  const foregroundPlane = mkPlane('hpfg', width, height, true);
   foregroundPlane.rotation.x = -Math.PI / 2;
   foregroundPlane.position.y = 0.005;
   group.add(foregroundPlane);
@@ -44,6 +46,42 @@ export function makeHpBar(width: number, teamKey: string): AnyGroup {
   foregroundMaterial.depthWrite = false;
   foregroundPlane.renderOrder = 2;
   foregroundPlane.material = foregroundMaterial;
+
+  if (hero) {
+    const friendly = teamKey === PLAYER;
+    const top = new THREE.Color(friendly ? 0xa5e374 : 0xff937a);
+    const bottom = new THREE.Color(friendly ? 0x3b942e : 0xcc4036);
+    // PlaneGeometry lists the two upper vertices before the lower pair.
+    foregroundPlane.geometry.setAttribute('color', new THREE.Float32BufferAttribute([
+      top.r, top.g, top.b, top.r, top.g, top.b,
+      bottom.r, bottom.g, bottom.b, bottom.r, bottom.g, bottom.b,
+    ], 3));
+    foregroundMaterial.color.setHex(0xffffff);
+    foregroundMaterial.vertexColors = true;
+
+    // Draw all four notches as one layer. They stay put as the fill shrinks.
+    const positions: number[] = [];
+    for (let fifth = 1; fifth < 5; fifth++) {
+      const x = width * (fifth / 5 - 0.5);
+      const left = x - 0.024;
+      const right = x + 0.024;
+      const topEdge = -height / 2;
+      const bottomEdge = height / 2;
+      positions.push(left, 0, topEdge, left, 0, bottomEdge, right, 0, topEdge,
+        right, 0, topEdge, left, 0, bottomEdge, right, 0, bottomEdge);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const notches = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      color: 0x090b0f, opacity: 0.68, transparent: true, depthTest: false, depthWrite: false,
+      toneMapped: false,
+    }));
+    notches.name = 'hp-notches';
+    notches.renderOrder = 3;
+    notches.userData.pickable = false;
+    group.add(notches);
+    borderMaterial.toneMapped = backgroundMaterial.toneMapped = foregroundMaterial.toneMapped = false;
+  }
 
   group._fg = foregroundPlane;
   group._bg = backgroundPlane;

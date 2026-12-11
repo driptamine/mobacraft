@@ -294,11 +294,11 @@ describe('selected and hovered unit health bars', () => {
     syncUnitHealthBars(f.world);
     faceHealthBarsToCamera(f.world, camera);
     assert.ok(hero.hpBar.visible);
-    assert.deepEqual(hero.hpBar.position.toArray(), [2, 10.9, 4]);
+    assert.deepEqual(hero.hpBar.position.toArray(), [2, 11.65, 4]);
 
     head.position.y = 4;
     faceHealthBarsToCamera(f.world, camera);
-    assert.deepEqual(hero.hpBar.position.toArray(), [2, 11.9, 4]);
+    assert.deepEqual(hero.hpBar.position.toArray(), [2, 12.65, 4]);
 
     hero.unit.hp = 0;
     syncUnitHealthBars(f.world);
