@@ -1,14 +1,17 @@
 import * as THREE from 'three';
+import { heroNames } from '../../stats/races/heroes.js';
 import { setGroundShadowsVisible } from './ground-shadows.js';
 
 export type LightingMode = 'classic' | 'definitive';
+export type ShadowMode = 'on' | 'heroes' | 'off';
 export const LIGHTING_STORAGE_KEY = 'grimcraft-lighting';
 export const SHADOWS_STORAGE_KEY = 'grimcraft-shadows';
 export const LIGHTING_CHANGED = 'grimcraft-lighting-changed';
 // A higher afternoon sun keeps the silhouette close to the model's proportions.
 export const SUN_OFFSET = { x: 90, y: 80, z: 55 };
 let selectedMode: LightingMode | null = null;
-let shadowOverride: boolean | undefined;
+let selectedShadows: ShadowMode | undefined;
+const suppressedCasters = new WeakSet<THREE.Mesh>();
 let active: { scene: THREE.Scene; renderer: any; quality: string } | null = null;
 let environment: THREE.CubeTexture | null = null;
 const originalReceivers = new WeakMap<THREE.Object3D, boolean>();
@@ -28,13 +31,16 @@ function persist(key: string, value: string): void {
 export function lightingMode(): LightingMode {
     return selectedMode ??= stored(LIGHTING_STORAGE_KEY) === 'definitive' ? 'definitive' : 'classic';
 }
-export function shadowsEnabled(_quality = active?.quality || 'high'): boolean {
-    if (shadowOverride === undefined) {
+export function shadowMode(): ShadowMode {
+    if (!selectedShadows) {
         const value = stored(SHADOWS_STORAGE_KEY);
-        if (value === 'on' || value === 'off') shadowOverride = value === 'on';
+        selectedShadows = value === 'heroes' || value === 'off' ? value : 'on';
     }
-    // Quality controls shadow resolution, not whether a model gets a silhouette.
-    return shadowOverride ?? true;
+    return selectedShadows;
+}
+
+export function shadowsEnabled(_quality = active?.quality || 'high'): boolean {
+    return shadowMode() !== 'off';
 }
 
 export function updateSunShadowCamera(sun: THREE.DirectionalLight, target: THREE.Vector3, radius: number): void {
@@ -92,6 +98,7 @@ function reflectionEnvironment(): THREE.CubeTexture {
 /** Also called for newly spawned models, so toggles apply to reinforcements. */
 export function applyObjectLighting(root: THREE.Object3D): void {
     const enhanced = lightingMode() === 'definitive';
+    const heroesOnly = shadowMode() === 'heroes';
     root.traverse(node => {
         const mesh = node as THREE.Mesh;
         if (!mesh.isMesh) return;
@@ -101,7 +108,13 @@ export function applyObjectLighting(root: THREE.Object3D): void {
             // use real shadows, while animation systems can still hide this node.
             for (const material of materials) material.opacity = 0;
         }
-        if (!mesh.castShadow || !materials.some(material =>
+        if (heroesOnly && mesh.castShadow && !heroNames.has(mesh.userData.unitType)) {
+            suppressedCasters.add(mesh);
+            mesh.castShadow = false;
+        } else if (!heroesOnly && suppressedCasters.delete(mesh)) {
+            mesh.castShadow = true;
+        }
+        if ((!mesh.castShadow && !suppressedCasters.has(mesh)) || !materials.some(material =>
             ((material as THREE.MeshStandardMaterial).isMeshStandardMaterial
                 || (material as THREE.MeshPhongMaterial).isMeshPhongMaterial
                 || (material as THREE.MeshLambertMaterial).isMeshLambertMaterial) && !material.transparent)) return;
@@ -176,8 +189,12 @@ export function setLightingMode(mode: LightingMode): void {
     persist(LIGHTING_STORAGE_KEY, mode);
     changed();
 }
-export function setShadowsEnabled(enabled: boolean): void {
-    shadowOverride = enabled;
-    persist(SHADOWS_STORAGE_KEY, enabled ? 'on' : 'off');
+export function setShadowMode(mode: ShadowMode): void {
+    selectedShadows = mode;
+    persist(SHADOWS_STORAGE_KEY, mode);
     changed();
+}
+
+export function setShadowsEnabled(enabled: boolean): void {
+    setShadowMode(enabled ? 'on' : 'off');
 }

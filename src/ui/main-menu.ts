@@ -7,7 +7,7 @@ import { RENDER_SCALES, renderScale, setRenderScale } from '../render/render-sca
 // zero-dependency leaf modules are imported statically (multiplayer stays
 // lazy to avoid an import cycle).
 import { serverIdFromPath } from '../net/server-route.js';
-import { lightingMode, setLightingMode, shadowsEnabled, setShadowsEnabled } from '../render/lighting.js';
+import { lightingMode, setLightingMode, shadowsEnabled, setShadowsEnabled, shadowMode, setShadowMode, type ShadowMode } from '../render/lighting.js';
 import { modelSource, setModelSource, MODEL_SOURCE_PROCEDURAL, MODEL_SOURCE_GLB } from '../render/model-source.js';
 
 export const MENU_ITEMS = [
@@ -237,24 +237,40 @@ function renderSettings(): void {
   paintLight();
   lightButton.addEventListener('click', () => { setLightingMode(lightingMode() === 'classic' ? 'definitive' : 'classic');paintLight(); });
   list.appendChild(lightButton);
-  const shadowButton = document.createElement('button');
-  shadowButton.type = 'button';shadowButton.className = 'main-menu-btn main-menu-btn--value-loading';shadowButton.id = 'lighting-shadows';shadowButton.setAttribute('aria-busy', 'true');
-  void import('../core/scene.js').then(({ qualityTier }) => {
-    const paintShadows = () => {
-      const enabled = shadowsEnabled(qualityTier());
-      shadowButton.textContent = `ТЕНИ: ${enabled ? 'ВКЛ.' : 'ВЫКЛ.'}`;
-      shadowButton.setAttribute('aria-pressed', String(enabled));
-    };
-    paintShadows();
-    shadowButton.addEventListener('click', () => { setShadowsEnabled(!shadowsEnabled(qualityTier()));paintShadows(); });
-    shadowButton.classList.remove('main-menu-btn--value-loading');
-    shadowButton.removeAttribute('aria-busy');
-  }).catch(() => {
-    shadowButton.textContent = 'ТЕНИ: ВЫКЛ.';
-    shadowButton.classList.remove('main-menu-btn--value-loading');
-    shadowButton.removeAttribute('aria-busy');
-  });
-  list.appendChild(shadowButton);
+  if (isMobileTouchDevice()) {
+    const shadowLabel = document.createElement('label');
+    shadowLabel.className = 'main-menu-setting';
+    shadowLabel.textContent = 'Тени';
+    const shadowSelect = document.createElement('select');
+    shadowSelect.className = 'main-menu-btn';
+    shadowSelect.id = 'mobile-shadow-mode';
+    shadowSelect.add(new Option('Все', 'on'));
+    shadowSelect.add(new Option('Только герои', 'heroes'));
+    shadowSelect.add(new Option('Выкл.', 'off'));
+    shadowSelect.value = shadowMode();
+    shadowSelect.addEventListener('change', () => setShadowMode(shadowSelect.value as ShadowMode));
+    shadowLabel.appendChild(shadowSelect);
+    list.appendChild(shadowLabel);
+  } else {
+    const shadowButton = document.createElement('button');
+    shadowButton.type = 'button';shadowButton.className = 'main-menu-btn main-menu-btn--value-loading';shadowButton.id = 'lighting-shadows';shadowButton.setAttribute('aria-busy', 'true');
+    void import('../core/scene.js').then(({ qualityTier }) => {
+      const paintShadows = () => {
+        const enabled = shadowsEnabled(qualityTier());
+        shadowButton.textContent = `ТЕНИ: ${enabled ? 'ВКЛ.' : 'ВЫКЛ.'}`;
+        shadowButton.setAttribute('aria-pressed', String(enabled));
+      };
+      paintShadows();
+      shadowButton.addEventListener('click', () => { setShadowsEnabled(!shadowsEnabled(qualityTier()));paintShadows(); });
+      shadowButton.classList.remove('main-menu-btn--value-loading');
+      shadowButton.removeAttribute('aria-busy');
+    }).catch(() => {
+      shadowButton.textContent = 'ТЕНИ: ВЫКЛ.';
+      shadowButton.classList.remove('main-menu-btn--value-loading');
+      shadowButton.removeAttribute('aria-busy');
+    });
+    list.appendChild(shadowButton);
+  }
   const auraButton=document.createElement('button');auraButton.type='button';auraButton.className='main-menu-btn';auraButton.id='necron-aura-mode';
   void import('../fx/necron-aurora.js').then(({necronGlowMode,setNecronGlowMode})=>{
     const labels={new:'НОВАЯ',current:'ТЕКУЩАЯ',off:'ВЫКЛ.'};
@@ -371,7 +387,7 @@ export async function injectMainMenu(): Promise<void> {
     '.main-menu-touch .main-menu-btn { min-height:44px; }',
     '.main-menu-btn { padding:10px; background:rgba(80,200,255,0.08); border:1px solid rgba(80,200,255,0.35); color:#cfeaff; font-family:\'Courier New\',monospace; font-size:12px; letter-spacing:.15em; cursor:pointer; text-align:center; }',
     '.main-menu-setting { display:grid; gap:5px; color:#cfeaff; font:12px system-ui,sans-serif; }',
-    '#render-scale { width:100%; min-height:44px; background:#0b1828; }',
+    '#render-scale, #mobile-shadow-mode { width:100%; min-height:44px; background:#0b1828; }',
     '.main-menu-btn:hover { background:rgba(80,200,255,0.18); }',
     '.main-menu-stub-title { font-size:14px; letter-spacing:.2em; color:#ffc850; text-align:center; margin-top:4px; }',
     '.main-menu-stub-note { font-size:9px; letter-spacing:.2em; color:rgba(255,255,255,0.5); text-align:center; margin-bottom:6px; }',
