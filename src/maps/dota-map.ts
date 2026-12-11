@@ -114,7 +114,7 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
   });
   scene.add(model.scene);
   if (!model.animations.length) {
-    disposePropBatches = batchDotaProps(model.scene);
+    const disposeSmallPropBatches = batchDotaProps(model.scene);
     model.scene.updateWorldMatrix(true, true);
     // The river animates its textures. The map's positions stay fixed.
     model.scene.traverse(node => {
@@ -122,8 +122,12 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
       node.matrixWorldAutoUpdate = false;
     });
     const height = isMobileTouchDevice() ? () => isShooterMode() ? 0 : canvas?.clientHeight ?? 0 : undefined;
-    const cullScenery = groupDotaScenery(model.scene, height);
-    updateScenery = () => cullScenery(camera);
+    const scenery = groupDotaScenery(model.scene, height);
+    updateScenery = () => scenery.update(camera);
+    disposePropBatches = () => {
+      scenery.dispose();
+      disposeSmallPropBatches();
+    };
     addBeforeRender(updateScenery);
   }
   waterHeightAt = makeDotaWaterSampler(model.scene);

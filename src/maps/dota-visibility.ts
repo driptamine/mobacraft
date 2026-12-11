@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { batchMobilePropRegion } from './dota-prop-batches.js';
 
 const CELL_SIZE = 24;
 const SMALL_DECOR = /^materials\/models\/props_nature\/(?:flowers|plants|mushrooms|campfire_rocks|river_rocks)[^/]*\.vmat$/i;
@@ -29,7 +30,7 @@ function collectSmallDecor(child: THREE.Object3D, decor: SmallDecor[], sphere: T
 /** Cull the static map in regions before Three.js visits individual props. */
 export function groupDotaScenery(
   root: THREE.Object3D, mobileViewportHeight?: () => number,
-): (camera: THREE.Camera) => void {
+) {
   const cells = new Map<string, { node: THREE.Object3D; bounds: THREE.Box3; decor: SmallDecor[] }>();
   const bounds = new THREE.Box3();
   const sphere = new THREE.Sphere();
@@ -73,10 +74,14 @@ export function groupDotaScenery(
     cell.bounds.union(bounds);
   }
 
+  const regions = [...cells.values()].map(cell => ({
+    ...cell,
+    props: mobileViewportHeight ? batchMobilePropRegion(cell.node) : undefined,
+  }));
   const frustum = new THREE.Frustum();
   const clip = new THREE.Matrix4();
   let trimDecor = false;
-  return camera => {
+  function update(camera: THREE.Camera): void {
     camera.updateWorldMatrix(true, false);
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
@@ -85,9 +90,10 @@ export function groupDotaScenery(
     trimDecor = height > 0 && radius >= (trimDecor ? DECOR_RESTORE_ZOOM_RADIUS : DECOR_MIN_ZOOM_RADIUS);
     const view = camera.matrixWorldInverse.elements;
     const projectionScale = height * camera.projectionMatrix.elements[5];
-    for (const { node, bounds, decor } of cells.values()) {
+    for (const { node, bounds, decor, props } of regions) {
       node.visible = frustum.intersectsBox(bounds);
       if (!node.visible) continue;
+      props?.update(frustum);
       for (const item of decor) {
         if (!trimDecor) { item.mesh.visible = true; continue; }
         const { x, y, z } = item.sphere.center;
@@ -97,5 +103,12 @@ export function groupDotaScenery(
         item.mesh.visible = diameter >= (item.mesh.visible ? DECOR_HIDE_PIXELS : DECOR_SHOW_PIXELS);
       }
     }
+  }
+
+  return {
+    update,
+    dispose() {
+      for (const region of regions) region.props?.dispose();
+    },
   };
 }

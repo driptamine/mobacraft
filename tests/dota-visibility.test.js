@@ -14,7 +14,7 @@ test('region culling follows the camera and retains offscreen casters and hidden
   const castingTree = new THREE.Group().add(caster);
   root.add(left, right, hidden, castingTree);
   root.updateWorldMatrix(true, true);
-  const update = groupDotaScenery(root);
+  const { update } = groupDotaScenery(root);
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
   for (const coordinateSystem of [THREE.WebGLCoordinateSystem, THREE.WebGPUCoordinateSystem]) {
     camera.coordinateSystem = coordinateSystem;
@@ -38,7 +38,7 @@ test('a batch spanning two regions stays visible when only its distant instance 
   batch.setMatrixAt(1, new THREE.Matrix4().makeTranslation(100, 0, 0));
   root.add(batch);
   root.updateWorldMatrix(true, true);
-  const update = groupDotaScenery(root);
+  const { update } = groupDotaScenery(root);
   const camera = new THREE.PerspectiveCamera(40, 1, .1, 50);
   camera.position.set(100, 0, 5);
   update(camera);
@@ -60,7 +60,7 @@ test('mobile distance culling restores small decor with hysteresis and leaves ot
   const cliff = makeProp('cliff_wall001');
   const large = makeProp('river_rocks001', 2);
   root.updateWorldMatrix(true, true);
-  const update = groupDotaScenery(root, () => 390);
+  const { update } = groupDotaScenery(root, () => 390);
   const camera = new THREE.PerspectiveCamera(60, 1, .1, 100);
   const look = (distance, zoomRadius = 50) => {
     camera.position.z = distance;
@@ -82,4 +82,43 @@ test('mobile distance culling restores small decor with hysteresis and leaves ot
   assert.equal(hidden.visible, false);
   assert.equal(cliff.visible, true);
   assert.equal(large.visible, true);
+});
+
+test('mobile repeated props compact visible instances and keep both when the view widens', () => {
+  const root = new THREE.Group();
+  const geometry = new THREE.BoxGeometry(.5, .5, .5);
+  const material = new THREE.MeshBasicMaterial();
+  material.userData.vmat = { Name: 'materials/models/props_tree/tree_oak_leaves_05.vmat' };
+  for (const x of [1, 6]) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.x = x;
+    root.add(mesh);
+  }
+  root.updateWorldMatrix(true, true);
+  const culling = groupDotaScenery(root, () => 390);
+  const batch = root.children[0].children[0];
+  assert.ok(batch.isInstancedMesh);
+  const matrix = new THREE.Matrix4();
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+  const look = (x, z) => {
+    camera.position.set(x, 0, z);
+    culling.update(camera);
+  };
+  look(1, 4);
+  assert.equal(batch.count, 1);
+  batch.getMatrixAt(0, matrix);
+  assert.equal(matrix.elements[12], 1);
+  look(6, 4);
+  assert.equal(batch.count, 1);
+  batch.getMatrixAt(0, matrix);
+  assert.equal(matrix.elements[12], 6);
+  const version = batch.instanceMatrix.version;
+  look(6, 4);
+  assert.equal(batch.instanceMatrix.version, version);
+  look(3.5, 10);
+  assert.equal(batch.count, 2);
+  let disposed = false;
+  batch.addEventListener('dispose', () => { disposed = true; });
+  culling.dispose();
+  assert.equal(disposed, true);
 });
