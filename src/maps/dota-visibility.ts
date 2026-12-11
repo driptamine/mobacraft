@@ -96,13 +96,33 @@ export function groupDotaScenery(
   const updateTerrain = mobileRegions ? batchMobileTerrain(root, mobileRegions) : undefined;
   const frustum = new THREE.Frustum();
   const clip = new THREE.Matrix4();
+  const previous = mobileViewportHeight ? {
+    view: new THREE.Matrix4(),
+    projection: new THREE.Matrix4(),
+    height: -1,
+    radius: -1,
+    coordinateSystem: -1,
+    reversedDepth: false,
+  } : undefined;
   let trimDecor = false;
   function update(camera: THREE.Camera): void {
     camera.updateWorldMatrix(true, false);
-    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
     const height = mobileViewportHeight?.() ?? 0;
     const radius = (camera as THREE.Camera & { radius?: number }).radius ?? 0;
+    if (previous) {
+      // The map is static. A fixed camera and viewport reuse the previous selection.
+      if (previous.height === height && previous.radius === radius
+        && previous.coordinateSystem === camera.coordinateSystem && previous.reversedDepth === camera.reversedDepth
+        && previous.view.equals(camera.matrixWorldInverse) && previous.projection.equals(camera.projectionMatrix)) return;
+      previous.view.copy(camera.matrixWorldInverse);
+      previous.projection.copy(camera.projectionMatrix);
+      previous.height = height;
+      previous.radius = radius;
+      previous.coordinateSystem = camera.coordinateSystem;
+      previous.reversedDepth = camera.reversedDepth;
+    }
+    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
     trimDecor = height > 0 && radius >= (trimDecor ? DECOR_RESTORE_ZOOM_RADIUS : DECOR_MIN_ZOOM_RADIUS);
     const view = camera.matrixWorldInverse.elements;
     const projectionScale = height * camera.projectionMatrix.elements[5];

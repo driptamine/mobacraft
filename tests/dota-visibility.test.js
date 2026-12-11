@@ -94,7 +94,8 @@ test('mobile distance culling restores small decor with hysteresis and leaves ot
   const cliff = makeProp('cliff_wall001');
   const large = makeProp('river_rocks001', 2);
   root.updateWorldMatrix(true, true);
-  const { update } = groupDotaScenery(root, () => 390);
+  let viewportHeight = 390;
+  const { update } = groupDotaScenery(root, () => viewportHeight);
   const camera = new THREE.PerspectiveCamera(60, 1, .1, 100);
   const look = (distance, zoomRadius = 50) => {
     camera.position.z = distance;
@@ -102,6 +103,20 @@ test('mobile distance culling restores small decor with hysteresis and leaves ot
     update(camera);
   };
   look(45);
+  assert.equal(plant.visible, false);
+  viewportHeight = 1000;
+  update(camera);
+  assert.equal(plant.visible, true);
+  viewportHeight = 390;
+  update(camera);
+  assert.equal(plant.visible, false);
+  camera.fov = 25;
+  camera.updateProjectionMatrix();
+  update(camera);
+  assert.equal(plant.visible, true);
+  camera.fov = 60;
+  camera.updateProjectionMatrix();
+  update(camera);
   assert.equal(plant.visible, false);
   look(26);
   assert.equal(plant.visible, false);
