@@ -1,3 +1,4 @@
+import type { createCreepHealthBatch } from './creep-health-batch.js';
 import * as THREE from 'three';
 import { heroNames } from '../../stats/races/heroes.js';
 import { laneCreepKind } from '../../stats/races/dota/creeps.js';
@@ -173,8 +174,12 @@ function heroHeadAnchor(root: THREE.Object3D): THREE.Object3D {
 }
 
 /** Face bars toward the camera, using overhead anchors for heroes and lane creeps. */
-export function faceHealthBarsToCamera(world: any, camera: THREE.Camera | null, groundAt: (x: number, z: number) => number = () => 0): void {
-  if (!world || !camera) return;
+export function faceHealthBarsToCamera(
+  world: any, camera: THREE.Camera | null, groundAt: (x: number, z: number) => number = () => 0,
+  creepBars?: ReturnType<typeof createCreepHealthBatch>,
+): void {
+  if (!camera || (!world && !creepBars)) return;
+  creepBars?.begin(camera);
   camera.getWorldQuaternion(healthBarCameraRotation);
   healthBarCameraRight.set(1, 0, 0).applyQuaternion(healthBarCameraRotation);
   healthBarCameraUp.set(0, 1, 0).applyQuaternion(healthBarCameraRotation);
@@ -186,7 +191,7 @@ export function faceHealthBarsToCamera(world: any, camera: THREE.Camera | null, 
   if (healthBarOrbitDirection.dot(healthBarCameraUp) > 0) healthBarOrbitDirection.negate();
   // makeHpBar lays its child planes flat in XZ.
   healthBarCameraRotation.multiply(healthBarPlaneRotation);
-  for (const id of world.query('mesh')) {
+  for (const id of world?.query('mesh') ?? []) {
     const mesh = world.get(id, 'mesh');
     const bar = mesh?.hpBar;
     if (!bar?.visible) continue;
@@ -215,11 +220,13 @@ export function faceHealthBarsToCamera(world: any, camera: THREE.Camera | null, 
       bar.parent.getWorldQuaternion(healthBarParentRotation).invert();
       bar.quaternion.premultiply(healthBarParentRotation);
     }
+    if (creepBars && bar._creepHpUv) creepBars.add(bar.children[0]);
     // Billboard +X is screen-right, so keep the filled end pinned to screen-left.
     if (bar._fg && bar._width != null) {
       bar._fg.position.x = -(1 - bar._fg.scale.x) * bar._width / 2;
     }
   }
+  creepBars?.end();
 }
 
 /** Update unit health visibility after simulation, including unselectable lane creeps. */

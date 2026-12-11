@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { World } from '../src/core/ecs.js';
 import { createUnitHover, syncUnitHealthBars, faceHealthBarsToCamera, syncSelectionRingsOnWater } from '../src/render/unit-indicators.js';
+import { createCreepHealthBatch } from '../src/render/creep-health-batch.js';
 import { makeDotaWaterSampler } from '../src/maps/dota-water.js';
 
 const controllers = [];
@@ -445,4 +446,43 @@ describe('selected and hovered unit health bars', () => {
     assert.equal(building.hpBar.visible, true);
     assert.equal(mesh.reloadBar.visible, true);
   });
+});
+
+
+it('batches visible creep bar planes, preserves atlas UVs, and clears the batch after the last unit', () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 25);
+  camera.position.z = 10;
+  const batch = createCreepHealthBatch(scene);
+  const material = new THREE.MeshBasicMaterial();
+  const makePlane = (x, z, uvOffset) => {
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, .3), material);
+    plane.position.set(x, 0, z);
+    const uv = plane.geometry.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * .5 + uvOffset);
+    scene.add(plane);
+    return plane;
+  };
+  const far = makePlane(1, 0, .5);
+  const near = makePlane(-1, 1, 0);
+  const offscreen = makePlane(50, 0, 0);
+
+  batch.begin(camera);
+  for (const plane of [near, far, offscreen]) batch.add(plane);
+  batch.end();
+  const mesh = scene.getObjectByName('hpcreep_batch');
+  assert.ok(mesh.visible);
+  assert.ok([far, near, offscreen].every(plane => !plane.visible));
+  assert.equal(mesh.geometry.drawRange.count, 12);
+  const uv = mesh.geometry.getAttribute('uv');
+  assert.equal(uv.getY(0), 1);
+  assert.equal(uv.getY(4), .5);
+  const position = mesh.geometry.getAttribute('position');
+  assert.equal(position.getX(0), 0);
+  assert.equal(position.getX(4), -2);
+  batch.begin(camera);
+  batch.end();
+  assert.equal(mesh.visible, false);
+  batch.dispose();
+  assert.equal(mesh.parent, null);
 });

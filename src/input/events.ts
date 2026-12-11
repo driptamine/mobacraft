@@ -1,3 +1,5 @@
+import { createCreepHealthBatch } from '../render/creep-health-batch.js';
+import { isMobileTouchDevice } from './touch-device.js';
 import { HERO_ABILITY_KEYS, chooseHeroAbility, clearHeroAbilityTarget, pendingHeroAbility, tryHeroAbilityClick } from './hero-abilities.js';
 import { findConstructionTarget } from './construction-target.js';
 import * as THREE from 'three';
@@ -151,6 +153,7 @@ export function setupPointerEvents(): void {
   initGunPosePanel();
   if (!canvas) return;
   _unitIndicatorsCleanup?.();
+  const creepBars = isMobileTouchDevice() ? createCreepHealthBatch(scene) : undefined;
   const unitHover = createUnitHover(scene, (x, z) => Math.max(_groundAt(x, z), dotaWaterHeightAt(x, z) ?? -Infinity));
   const clearUnitHover = (): void => {
     unitHover.clear();
@@ -176,7 +179,7 @@ export function setupPointerEvents(): void {
       unitIds: selSquads, builderId: selBuilder, enemySquadId: hoveredEnemySquad,
       hoveredUnitId: unitHover.hoveredUnitId,
     });
-    faceHealthBarsToCamera(world, camera, _groundAt);
+    faceHealthBarsToCamera(world, camera, _groundAt, creepBars);
   });
   canvas.addEventListener('pointerleave', clearUnitHover);
   window.addEventListener('blur', clearUnitHover);
@@ -184,6 +187,7 @@ export function setupPointerEvents(): void {
     removeBeforeRender(refreshIndicators);
     window.removeEventListener('blur', clearUnitHover);
     unitHover.dispose();
+    creepBars?.dispose();
   };
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   canvas.addEventListener('pointerdown', (event) => {
