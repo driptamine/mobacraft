@@ -48,6 +48,12 @@ describe('render backend selection', () => {
     assert.equal(resolveBootBackend(), 'webgl');
   });
 
+  it('prefers WebGPU on mobile when there is no saved choice and the API is available', () => {
+    assert.equal(resolveBootBackend({ mobile: true, supportsWebGPU: true }), 'webgpu');
+    assert.equal(resolveBootBackend({ mobile: true, supportsWebGPU: false }), 'webgl');
+    assert.equal(resolveBootBackend({ mobile: true, supportsWebGPU: true, stored: 'webgl' }), 'webgl');
+  });
+
   it('toggles between backends, never to unsupported WebGPU', () => {
     assert.equal(nextBackend('webgl', true), 'webgpu');
     assert.equal(nextBackend('webgl', false), 'webgl');

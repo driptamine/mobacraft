@@ -1,3 +1,4 @@
+import { isMobileTouchDevice } from '../input/touch-device.js';
 import { renderScale } from '../render/render-scale.js';
 import * as THREE from 'three';
 import { BASE_REQUISITION_RATE, LISTENING_POST_REQUISITION_RATES, startingResources, pointRequisitionRate } from './economy.js';
@@ -762,6 +763,12 @@ export async function createBackendRenderer(backend: any, canvasEl: any) {
     const gpuRenderer = new WebGPURenderer({ canvas: canvasEl, antialias: qualityAntialiasEnabled(qualityTier()) });
     applyRendererSettings(gpuRenderer);
     await gpuRenderer.init();
+    // Three.js may initialize its WebGL backend when adapter creation fails.
+    // Treat that as a failed WebGPU request so the normal fallback owns the canvas and renderer state.
+    if (!('isWebGPUBackend' in gpuRenderer.backend)) {
+      gpuRenderer.dispose();
+      throw new Error('WebGPU adapter unavailable');
+    }
     return gpuRenderer;
   }
   const glRenderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: qualityAntialiasEnabled(qualityTier()) });
@@ -800,6 +807,7 @@ export async function createScene() {
   _backend = resolveBootBackend({
     stored: readStoredBackend(_safeStorage()),
     supportsWebGPU: supportsWebGPU(),
+    mobile: isMobileTouchDevice(),
   });
   if (_backend === BACKEND_WEBGPU) {
     try {

@@ -29,8 +29,10 @@ export function writeStoredBackend(storage: any, backend: string): void {
   }
 }
 
-export function resolveBootBackend({ stored = null, supportsWebGPU = false }: { stored?: string | null; supportsWebGPU?: boolean } = {}): string {
-  if (stored === BACKEND_WEBGPU && supportsWebGPU) {
+export function resolveBootBackend({
+  stored = null, supportsWebGPU = false, mobile = false,
+}: { stored?: string | null; supportsWebGPU?: boolean; mobile?: boolean } = {}): string {
+  if (supportsWebGPU && (stored === BACKEND_WEBGPU || (stored === null && mobile))) {
     return BACKEND_WEBGPU;
   }
   return BACKEND_WEBGL;
