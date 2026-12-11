@@ -3,7 +3,6 @@ import * as THREE from 'three';
 const CELL_SIZE = 12;
 const MAX_PROP_TRIANGLES = 192;
 const MOBILE_PROP_CELL_SIZE = 24;
-const MOBILE_REPEAT_PROP = /^materials\/models\/(?:props_tree|props_rock)\//i;
 
 type Prop = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 
@@ -66,12 +65,14 @@ export function batchDotaProps(root: THREE.Object3D): () => void {
   };
 }
 
-/** Keep only individually visible instances of trees and rocks in each mobile batch. */
-export function batchMobilePropRegion(region: THREE.Object3D) {
+/** Keep only individually visible instances of repeated props in each mobile batch. */
+export function batchMobilePropRegion(region: THREE.Object3D, smallDecor: ReadonlySet<THREE.Mesh>) {
   const groups = new Map<string, Prop[]>();
   const sphere = new THREE.Sphere();
   region.traverseVisible(node => {
-    if (!eligibleProp(node) || node.castShadow || !MOBILE_REPEAT_PROP.test(node.material.userData.vmat?.Name ?? '')) return;
+    if (!eligibleProp(node) || node.castShadow || node.userData.dotaWaterVisual) return;
+    const path = node.material.userData.vmat?.Name;
+    if (typeof path !== 'string' || !path.startsWith('materials/models/props_')) return;
     if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere();
     sphere.copy(node.geometry.boundingSphere!).applyMatrix4(node.matrixWorld);
     addToGroup(groups, node, sphere.center.x, sphere.center.z, MOBILE_PROP_CELL_SIZE);
@@ -89,7 +90,11 @@ export function batchMobilePropRegion(region: THREE.Object3D) {
     const members = meshes.map((mesh, index) => {
       const transform = new THREE.Matrix4();
       batch.getMatrixAt(index, transform);
-      return { transform, sphere: mesh.geometry.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld) };
+      return {
+        decor: smallDecor.has(mesh) ? mesh : undefined,
+        transform,
+        sphere: mesh.geometry.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld),
+      };
     });
     const slots = Int32Array.from(members, (_, index) => index);
     batches.push({ batch, members, slots });
@@ -107,7 +112,7 @@ export function batchMobilePropRegion(region: THREE.Object3D) {
         let changed = false;
         for (let i = 0; i < members.length; i++) {
           const member = members[i];
-          if (!frustum.intersectsSphere(member.sphere)) continue;
+          if (member.decor?.visible === false || !frustum.intersectsSphere(member.sphere)) continue;
           if (slots[visible] !== i) {
             slots[visible] = i;
             batch.setMatrixAt(visible, member.transform);

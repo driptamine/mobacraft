@@ -122,3 +122,32 @@ test('mobile repeated props compact visible instances and keep both when the vie
   culling.dispose();
   assert.equal(disposed, true);
 });
+
+test('mobile decor batches honor each instance’s distance limit and restore it on zoom-in', () => {
+  const root = new THREE.Group();
+  const geometry = new THREE.BoxGeometry(.5, .5, .5);
+  const material = new THREE.MeshBasicMaterial();
+  material.userData.vmat = { Name: 'materials/models/props_nature/flowers_00.vmat' };
+  const small = new THREE.Mesh(geometry, material);
+  const large = new THREE.Mesh(geometry, material);
+  large.position.x = 1;
+  large.scale.setScalar(2);
+  root.add(small, large);
+  root.updateWorldMatrix(true, true);
+  const { update } = groupDotaScenery(root, () => 390);
+  const batch = root.children[0].children[0];
+  assert.ok(batch.isInstancedMesh);
+  const camera = new THREE.PerspectiveCamera(60, 1, .1, 100);
+  const matrix = new THREE.Matrix4();
+  camera.position.z = 40;
+  camera.radius = 50;
+  update(camera);
+  assert.equal(batch.count, 1);
+  batch.getMatrixAt(0, matrix);
+  assert.equal(matrix.elements[12], 1);
+  camera.radius = 37;
+  update(camera);
+  assert.equal(batch.count, 2);
+  batch.getMatrixAt(0, matrix);
+  assert.equal(matrix.elements[12], 0);
+});

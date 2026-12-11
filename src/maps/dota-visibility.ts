@@ -76,7 +76,9 @@ export function groupDotaScenery(
 
   const regions = [...cells.values()].map(cell => ({
     ...cell,
-    props: mobileViewportHeight ? batchMobilePropRegion(cell.node) : undefined,
+    props: mobileViewportHeight
+      ? batchMobilePropRegion(cell.node, new Set(cell.decor.map(item => item.mesh)))
+      : undefined,
   }));
   const frustum = new THREE.Frustum();
   const clip = new THREE.Matrix4();
@@ -93,7 +95,7 @@ export function groupDotaScenery(
     for (const { node, bounds, decor, props } of regions) {
       node.visible = frustum.intersectsBox(bounds);
       if (!node.visible) continue;
-      props?.update(frustum);
+      // Apply distance visibility before selecting the instances to draw.
       for (const item of decor) {
         if (!trimDecor) { item.mesh.visible = true; continue; }
         const { x, y, z } = item.sphere.center;
@@ -102,6 +104,7 @@ export function groupDotaScenery(
         const diameter = depth > 0 ? item.sphere.radius * projectionScale / depth : Infinity;
         item.mesh.visible = diameter >= (item.mesh.visible ? DECOR_HIDE_PIXELS : DECOR_SHOW_PIXELS);
       }
+      props?.update(frustum);
     }
   }
 

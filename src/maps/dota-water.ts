@@ -117,6 +117,7 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
     node.material = Array.isArray(node.material) ? waterMaterials : waterMaterials[0];
   });
   if (!visuals.size) return;
+  for (const mesh of visuals.keys()) mesh.userData.dotaWaterVisual = true;
   const normalMap = ripple;
   const applyVisibility = () => {
     for (const [mesh, originallyVisible] of visuals) mesh.visible = visible && originallyVisible;
@@ -143,7 +144,10 @@ export function installDotaWater(root: THREE.Object3D, surface: DotaSurface): Do
       }
       for (const material of replacements.values()) material.dispose();
       normalMap?.dispose();
-      for (const [mesh, originallyVisible] of visuals) mesh.visible = originallyVisible;
+      for (const [mesh, originallyVisible] of visuals) {
+        mesh.visible = originallyVisible;
+        delete mesh.userData.dotaWaterVisual;
+      }
     },
   };
 }
