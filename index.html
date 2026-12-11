@@ -22,6 +22,17 @@
   body { background:#0a0a0f; overflow:hidden; font-family:'Courier New',monospace; user-select:none; }
   #renderCanvas { width:100vw; height:100vh; display:block; touch-action:none; }
 
+  html.mobile-game-fullscreen:fullscreen,
+  html.mobile-game-fullscreen:fullscreen body {
+    width: 100dvw;
+    height: 100dvh;
+  }
+
+  html.mobile-game-fullscreen:fullscreen #renderCanvas {
+    width: 100dvw !important;
+    height: 100dvh !important;
+  }
+
   /* Reinforce queue strip — now inside its own panel */
   #hud-reinforce {
     display:none; flex-direction:column; gap:3px; margin-top:2px;

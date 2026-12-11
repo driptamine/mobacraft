@@ -1,3 +1,4 @@
+import { enterMobileFullscreen, exitMobileFullscreen } from '../ui/mobile-fullscreen.js';
 import { setInitialCameraAlpha } from '../render/camera-zoom.js';
 import * as THREE from 'three';
 import { startingResources } from '../core/economy.js';
@@ -763,11 +764,21 @@ export function _injectConnectUI() {
       _selectedMap = map?.path ? { path: map.path, url: map.url, name: map.name } : null;
     },
     connect: () => { void webTransportConnect(); },
-    startLocal: (config) => { _leaveOnlineLobby(); void webTransportPlayOffline(config); },
+    startLocal: (config) => {
+      _leaveOnlineLobby();
+      void enterMobileFullscreen();
+      void webTransportPlayOffline(config);
+    },
     openSkirmish: (card) => { _leaveOnlineLobby(); showSkirmishPanel(); _openSkirmishSlots(card); },
     joinOnline: _joinOnlineLobby,
-    leaveOnline: _leaveOnlineLobby,
-    startOnline: (computers, balanceMod) => { _net.sendCmd({StartGame:{computers, balanceMod}}); },
+    leaveOnline: () => {
+      _leaveOnlineLobby();
+      void exitMobileFullscreen();
+    },
+    startOnline: (computers, balanceMod) => {
+      void enterMobileFullscreen();
+      _net.sendCmd({StartGame:{computers, balanceMod}});
+    },
     teamOnline: (team) => { _net.sendCmd({ SetLobbyTeam: { team } }); },
     factionOnline: (faction) => { _net.sendCmd({SetLobbyFaction:{faction}}); },
     heroOnline: (hero) => { _net.sendCmd({SetLobbyHero:{hero}}); },
@@ -870,7 +881,10 @@ function _injectSkirmishUI(): void {
     if (!_skirmishCards.length) return;
     const selectedKey = _selectedMap ? _selectedMap.path : 'arena';
     const card = _skirmishCards.find((c) => (c.path || 'arena') === selectedKey) || defaultSkirmishMap(_skirmishCards);
-    if (card) _openSkirmishSlots(card);
+    if (card) {
+      void enterMobileFullscreen();
+      _openSkirmishSlots(card);
+    }
   });
   document.getElementById('skirmish-back-btn')?.addEventListener('click', () => {
     hideSkirmishPanel();
@@ -1071,6 +1085,7 @@ function _startSkirmishBattle(): void {
     _skirmishStatus((error as Error).message);
     return;
   }
+  void enterMobileFullscreen();
   void webTransportPlayOffline(config);
 }
 

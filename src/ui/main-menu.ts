@@ -1,3 +1,4 @@
+import { exitMobileFullscreen } from './mobile-fullscreen.js';
 import { RENDER_SCALES, renderScale, setRenderScale } from '../render/render-scale.js';
 // Startup main menu (right side): 200x200 art placeholder + section buttons.
 // Skirmish opens its own map-list panel; Multi-player opens the connect
@@ -40,6 +41,7 @@ function _menuElement(): HTMLElement | null {
 }
 
 export function showMainMenu(): void {
+  void exitMobileFullscreen();
   if (_hideConnectOverlay) {
     _hideConnectOverlay();
   }

@@ -7,6 +7,8 @@ import { keys } from './camera.js';
 import { applyLookDelta, fpsAimPoint, isShooterMode } from '../render/camera-fps.js';
 import { issueFpsShot } from './orders.js';
 import { canvas } from '../core/scene.js';
+import { isTouchDevice } from './touch-device.js';
+export { isTouchDevice } from './touch-device.js';
 
 export const TOUCH_STICK_RADIUS = 60;
 export const TOUCH_LOOK_GAIN = 1.6;
@@ -28,19 +30,6 @@ export function stickToKeys(nx: number, ny: number): { KeyW: boolean; KeyS: bool
   };
 }
 
-export function isTouchDevice(): boolean {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-  if (typeof window.matchMedia === 'function') {
-    try {
-      if (window.matchMedia('(pointer: coarse)').matches) {
-        return true;
-      }
-    } catch (_) {}
-  }
-  return 'ontouchstart' in window || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
-}
 
 let _root: HTMLElement | null = null;
 let _base: HTMLElement | null = null;
