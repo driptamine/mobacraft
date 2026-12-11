@@ -15,6 +15,17 @@ interface SmallDecor {
   sphere: THREE.Sphere;
 }
 
+function useSinglePassEffects(mesh: THREE.Mesh): void {
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const material of materials) {
+    if (!material.transparent || material.side !== THREE.DoubleSide || material.depthWrite) continue;
+    // The web sprites are flat. The river's additive effects can blend either face first.
+    const web = material.userData.vmat?.Name === 'materials/models/effects/web_fall_00.vmat';
+    const additiveWater = mesh.userData.dotaWaterVisual && material.blending === THREE.AdditiveBlending;
+    if (web || additiveWater) material.forceSinglePass = true;
+  }
+}
+
 function collectSmallDecor(child: THREE.Object3D, decor: SmallDecor[], sphere: THREE.Sphere): void {
   child.traverseVisible(node => {
     if (!(node instanceof THREE.Mesh) || node instanceof THREE.InstancedMesh
@@ -46,6 +57,7 @@ export function groupDotaScenery(
         if (node.type !== 'Object3D' && node.type !== 'Group') eligible = false;
         return;
       }
+      if (mobileViewportHeight) useSinglePassEffects(node);
       if (node instanceof THREE.SkinnedMesh || node.morphTargetInfluences) eligible = false;
       const source = node instanceof THREE.InstancedMesh ? node : node.geometry;
       if (!source.boundingSphere) source.computeBoundingSphere();

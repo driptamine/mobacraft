@@ -3,6 +3,40 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { groupDotaScenery } from '../src/maps/dota-visibility.js';
 
+test('mobile scenery uses one pass for flat webs and additive water only', () => {
+  const makeScenery = () => {
+    const root = new THREE.Group();
+    const makeMesh = (name, blending = THREE.NormalBlending) => {
+      const material = new THREE.MeshStandardMaterial({
+        side: THREE.DoubleSide, transparent: true, depthWrite: false, blending,
+      });
+      material.userData.vmat = { Name: name };
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(), material);
+      root.add(mesh);
+      return mesh;
+    };
+    const web = makeMesh('materials/models/effects/web_fall_00.vmat');
+    const waterfall = makeMesh('materials/models/effects/waterfall_00.vmat', THREE.AdditiveBlending);
+    waterfall.userData.dotaWaterVisual = true;
+    const fog = makeMesh('materials/models/props_magic/vapor_white_001.vmat');
+    const water = makeMesh('materials/water/water_generic_000.vmat');
+    water.userData.dotaWaterVisual = true;
+    root.updateWorldMatrix(true, true);
+    return { root, web, waterfall, fog, water };
+  };
+  const desktop = makeScenery();
+  groupDotaScenery(desktop.root);
+  assert.equal(desktop.web.material.forceSinglePass, false);
+  assert.equal(desktop.waterfall.material.forceSinglePass, false);
+  const mobile = makeScenery();
+  groupDotaScenery(mobile.root, () => 390);
+  assert.equal(mobile.web.material.forceSinglePass, true);
+  assert.equal(mobile.waterfall.material.forceSinglePass, true);
+  assert.equal(mobile.fog.material.forceSinglePass, false);
+  assert.equal(mobile.water.material.forceSinglePass, false);
+  assert.equal(mobile.web.material.side, THREE.DoubleSide);
+});
+
 test('region culling follows the camera and retains offscreen casters and hidden props', () => {
   const root = new THREE.Group();
   root.position.x = 50;
