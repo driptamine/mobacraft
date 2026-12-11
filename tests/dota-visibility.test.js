@@ -84,20 +84,21 @@ test('mobile distance culling restores small decor with hysteresis and leaves ot
   assert.equal(large.visible, true);
 });
 
-test('mobile repeated props compact visible instances and keep both when the view widens', () => {
+test('mobile repeated props share a batch across regions and compact visible instances', () => {
   const root = new THREE.Group();
   const geometry = new THREE.BoxGeometry(.5, .5, .5);
   const material = new THREE.MeshBasicMaterial();
   material.userData.vmat = { Name: 'materials/models/props_tree/tree_oak_leaves_05.vmat' };
-  for (const x of [1, 6]) {
+  for (const x of [1, 26]) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.x = x;
     root.add(mesh);
   }
   root.updateWorldMatrix(true, true);
   const culling = groupDotaScenery(root, () => 390);
-  const batch = root.children[0].children[0];
-  assert.ok(batch.isInstancedMesh);
+  const batches = root.children.filter(child => child.isInstancedMesh);
+  assert.equal(batches.length, 1);
+  const [batch] = batches;
   const matrix = new THREE.Matrix4();
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
   const look = (x, z) => {
@@ -108,15 +109,21 @@ test('mobile repeated props compact visible instances and keep both when the vie
   assert.equal(batch.count, 1);
   batch.getMatrixAt(0, matrix);
   assert.equal(matrix.elements[12], 1);
-  look(6, 4);
+  look(26, 4);
   assert.equal(batch.count, 1);
   batch.getMatrixAt(0, matrix);
-  assert.equal(matrix.elements[12], 6);
+  assert.equal(matrix.elements[12], 26);
   const version = batch.instanceMatrix.version;
-  look(6, 4);
+  look(26, 4);
   assert.equal(batch.instanceMatrix.version, version);
-  look(3.5, 10);
+  look(13.5, 40);
   assert.equal(batch.count, 2);
+  look(100, 4);
+  assert.equal(batch.count, 0);
+  assert.equal(batch.visible, false);
+  look(1, 4);
+  assert.equal(batch.count, 1);
+  assert.equal(batch.visible, true);
   let disposed = false;
   batch.addEventListener('dispose', () => { disposed = true; });
   culling.dispose();
@@ -135,8 +142,8 @@ test('mobile decor batches honor each instance’s distance limit and restore it
   root.add(small, large);
   root.updateWorldMatrix(true, true);
   const { update } = groupDotaScenery(root, () => 390);
-  const batch = root.children[0].children[0];
-  assert.ok(batch.isInstancedMesh);
+  const batch = root.children.find(child => child.isInstancedMesh);
+  assert.ok(batch);
   const camera = new THREE.PerspectiveCamera(60, 1, .1, 100);
   const matrix = new THREE.Matrix4();
   camera.position.z = 40;

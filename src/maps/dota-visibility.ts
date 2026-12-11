@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { batchMobilePropRegion } from './dota-prop-batches.js';
+import { batchMobileProps } from './dota-prop-batches.js';
 
 const CELL_SIZE = 24;
 const SMALL_DECOR = /^materials\/models\/props_nature\/(?:flowers|plants|mushrooms|campfire_rocks|river_rocks)[^/]*\.vmat$/i;
@@ -74,12 +74,11 @@ export function groupDotaScenery(
     cell.bounds.union(bounds);
   }
 
-  const regions = [...cells.values()].map(cell => ({
-    ...cell,
-    props: mobileViewportHeight
-      ? batchMobilePropRegion(cell.node, new Set(cell.decor.map(item => item.mesh)))
-      : undefined,
-  }));
+  const regions = [...cells.values()];
+  const props = mobileViewportHeight
+    ? batchMobileProps(root, regions.map(cell => cell.node),
+      new Set(regions.flatMap(cell => cell.decor.map(item => item.mesh))))
+    : undefined;
   const frustum = new THREE.Frustum();
   const clip = new THREE.Matrix4();
   let trimDecor = false;
@@ -92,7 +91,7 @@ export function groupDotaScenery(
     trimDecor = height > 0 && radius >= (trimDecor ? DECOR_RESTORE_ZOOM_RADIUS : DECOR_MIN_ZOOM_RADIUS);
     const view = camera.matrixWorldInverse.elements;
     const projectionScale = height * camera.projectionMatrix.elements[5];
-    for (const { node, bounds, decor, props } of regions) {
+    for (const { node, bounds, decor } of regions) {
       node.visible = frustum.intersectsBox(bounds);
       if (!node.visible) continue;
       // Apply distance visibility before selecting the instances to draw.
@@ -104,14 +103,14 @@ export function groupDotaScenery(
         const diameter = depth > 0 ? item.sphere.radius * projectionScale / depth : Infinity;
         item.mesh.visible = diameter >= (item.mesh.visible ? DECOR_HIDE_PIXELS : DECOR_SHOW_PIXELS);
       }
-      props?.update(frustum);
     }
+    props?.update(frustum);
   }
 
   return {
     update,
     dispose() {
-      for (const region of regions) region.props?.dispose();
+      props?.dispose();
     },
   };
 }
