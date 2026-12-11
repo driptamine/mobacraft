@@ -1,10 +1,36 @@
 import * as THREE from 'three';
 
 const CELL_SIZE = 24;
+const SMALL_DECOR = /^materials\/models\/props_nature\/(?:flowers|plants|mushrooms|campfire_rocks|river_rocks)[^/]*\.vmat$/i;
+const MAX_DECOR_RADIUS = 1.5;
+const DECOR_MIN_ZOOM_RADIUS = 44;
+const DECOR_RESTORE_ZOOM_RADIUS = 38;
+const DECOR_HIDE_PIXELS = 10;
+const DECOR_SHOW_PIXELS = 13;
+
+interface SmallDecor {
+  mesh: THREE.Mesh;
+  sphere: THREE.Sphere;
+}
+
+function collectSmallDecor(child: THREE.Object3D, decor: SmallDecor[], sphere: THREE.Sphere): void {
+  child.traverseVisible(node => {
+    if (!(node instanceof THREE.Mesh) || node instanceof THREE.InstancedMesh
+      || node.children.length || Array.isArray(node.material)) return;
+    const path = node.material.userData.vmat?.Name;
+    if (typeof path !== 'string' || !SMALL_DECOR.test(path) || !node.geometry.boundingSphere) return;
+    sphere.copy(node.geometry.boundingSphere).applyMatrix4(node.matrixWorld);
+    if (sphere.radius > 0 && sphere.radius <= MAX_DECOR_RADIUS) {
+      decor.push({ mesh: node, sphere: sphere.clone() });
+    }
+  });
+}
 
 /** Cull the static map in regions before Three.js visits individual props. */
-export function groupDotaScenery(root: THREE.Object3D): (camera: THREE.Camera) => void {
-  const cells = new Map<string, { node: THREE.Object3D; bounds: THREE.Box3 }>();
+export function groupDotaScenery(
+  root: THREE.Object3D, mobileViewportHeight?: () => number,
+): (camera: THREE.Camera) => void {
+  const cells = new Map<string, { node: THREE.Object3D; bounds: THREE.Box3; decor: SmallDecor[] }>();
   const bounds = new THREE.Box3();
   const sphere = new THREE.Sphere();
   const center = new THREE.Vector3();
@@ -39,19 +65,37 @@ export function groupDotaScenery(root: THREE.Object3D): (camera: THREE.Camera) =
       node.matrixWorldAutoUpdate = false;
       // These identity parents contain only meshes whose world matrices were frozen at load.
       node.updateMatrixWorld = () => {};
-      cell = { node, bounds: new THREE.Box3() };
+      cell = { node, bounds: new THREE.Box3(), decor: [] };
       cells.set(key, cell);
     }
+    if (mobileViewportHeight) collectSmallDecor(child, cell.decor, sphere);
     cell.node.add(child);
     cell.bounds.union(bounds);
   }
 
   const frustum = new THREE.Frustum();
   const clip = new THREE.Matrix4();
+  let trimDecor = false;
   return camera => {
     camera.updateWorldMatrix(true, false);
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
-    for (const { node, bounds } of cells.values()) node.visible = frustum.intersectsBox(bounds);
+    const height = mobileViewportHeight?.() ?? 0;
+    const radius = (camera as THREE.Camera & { radius?: number }).radius ?? 0;
+    trimDecor = height > 0 && radius >= (trimDecor ? DECOR_RESTORE_ZOOM_RADIUS : DECOR_MIN_ZOOM_RADIUS);
+    const view = camera.matrixWorldInverse.elements;
+    const projectionScale = height * camera.projectionMatrix.elements[5];
+    for (const { node, bounds, decor } of cells.values()) {
+      node.visible = frustum.intersectsBox(bounds);
+      if (!node.visible) continue;
+      for (const item of decor) {
+        if (!trimDecor) { item.mesh.visible = true; continue; }
+        const { x, y, z } = item.sphere.center;
+        // Use the nearest side of the sphere to avoid hiding props that are still large on screen.
+        const depth = -(x * view[2] + y * view[6] + z * view[10] + view[14]) - item.sphere.radius;
+        const diameter = depth > 0 ? item.sphere.radius * projectionScale / depth : Infinity;
+        item.mesh.visible = diameter >= (item.mesh.visible ? DECOR_HIDE_PIXELS : DECOR_SHOW_PIXELS);
+      }
+    }
   };
 }

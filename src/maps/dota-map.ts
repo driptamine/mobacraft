@@ -7,6 +7,8 @@ import { clearTerrainMesh } from './terrain-upload.js';
 import { _snapTerrainBegin } from '../systems/terrain.js';
 import { sampleDotaHeight, type DotaSurface } from './dota-surface.js';
 import { installDotaWater, makeDotaWaterSampler } from './dota-water.js';
+import { isMobileTouchDevice } from '../input/touch-device.js';
+import { isShooterMode } from '../render/camera-fps.js';
 import { groupDotaScenery } from './dota-visibility.js';
 import { batchDotaProps } from './dota-prop-batches.js';
 
@@ -119,7 +121,8 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
       node.matrixAutoUpdate = false;
       node.matrixWorldAutoUpdate = false;
     });
-    const cullScenery = groupDotaScenery(model.scene);
+    const height = isMobileTouchDevice() ? () => isShooterMode() ? 0 : canvas?.clientHeight ?? 0 : undefined;
+    const cullScenery = groupDotaScenery(model.scene, height);
     updateScenery = () => cullScenery(camera);
     addBeforeRender(updateScenery);
   }

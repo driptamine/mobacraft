@@ -44,3 +44,42 @@ test('a batch spanning two regions stays visible when only its distant instance 
   update(camera);
   assert.ok(batch.parent.visible);
 });
+
+test('mobile distance culling restores small decor with hysteresis and leaves other props alone', () => {
+  const root = new THREE.Group();
+  const makeProp = (name, size = .5) => {
+    const material = new THREE.MeshBasicMaterial();
+    material.userData.vmat = { Name: 'materials/models/props_nature/' + name + '.vmat' };
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), material);
+    root.add(mesh);
+    return mesh;
+  };
+  const plant = makeProp('flowers_00');
+  const hidden = makeProp('plants001');
+  hidden.visible = false;
+  const cliff = makeProp('cliff_wall001');
+  const large = makeProp('river_rocks001', 2);
+  root.updateWorldMatrix(true, true);
+  const update = groupDotaScenery(root, () => 390);
+  const camera = new THREE.PerspectiveCamera(60, 1, .1, 100);
+  const look = (distance, zoomRadius = 50) => {
+    camera.position.z = distance;
+    camera.radius = zoomRadius;
+    update(camera);
+  };
+  look(45);
+  assert.equal(plant.visible, false);
+  look(26);
+  assert.equal(plant.visible, false);
+  look(20);
+  assert.equal(plant.visible, true);
+  look(26);
+  assert.equal(plant.visible, true);
+  look(45);
+  assert.equal(plant.visible, false);
+  look(45, 37);
+  assert.equal(plant.visible, true);
+  assert.equal(hidden.visible, false);
+  assert.equal(cliff.visible, true);
+  assert.equal(large.visible, true);
+});
