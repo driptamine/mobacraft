@@ -158,3 +158,55 @@ test('mobile decor batches honor each instance’s distance limit and restore it
   batch.getMatrixAt(0, matrix);
   assert.equal(matrix.elements[12], 0);
 });
+
+test('mobile terrain batches submit only the tile indices in view', () => {
+  const root = new THREE.Group();
+  root.position.x = 50;
+  const material = new THREE.MeshStandardMaterial();
+  material.userData.vmat = { Name: 'materials/blends/path.vmat' };
+  for (const x of [1, 26]) {
+    const tile = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    if (x === 1) tile.geometry.setIndex([0, 2, 1]);
+    tile.position.x = x;
+    root.add(tile);
+  }
+  root.updateWorldMatrix(true, true);
+  const { update } = groupDotaScenery(root, () => 390);
+  const batch = root.children.find(child => child.isMesh);
+  assert.ok(batch);
+  assert.equal(batch.material, material);
+  assert.equal(batch.geometry.getAttribute('position').getX(4), 25.5);
+  assert.equal(batch.matrixWorld.elements[12], 50);
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+  const look = (x, z) => {
+    camera.position.set(x, 0, z);
+    update(camera);
+  };
+  const { index, drawRange } = batch.geometry;
+  look(51, 4);
+  assert.equal(drawRange.count, 3);
+  assert.equal(index.updateRanges[0].count, 4);
+  assert.deepEqual([...index.array.slice(0, 3)], [0, 2, 1]);
+  look(76, 4);
+  assert.equal(drawRange.count, 6);
+  assert.deepEqual([...index.array.slice(0, 6)], [4, 6, 5, 6, 7, 5]);
+  const version = index.version;
+  look(76, 4);
+  assert.equal(index.version, version);
+  look(63.5, 40);
+  assert.equal(drawRange.count, 9);
+  assert.equal(index.updateRanges[0].count, 10);
+  const wideVersion = index.version;
+  index.clearUpdateRanges();
+  look(51, 4);
+  assert.equal(drawRange.count, 3);
+  assert.equal(index.version, wideVersion);
+  look(63.5, 40);
+  assert.deepEqual(index.updateRanges[0], { start: 2, count: 8 });
+  look(100, 4);
+  assert.equal(batch.visible, false);
+  look(51, 4);
+  assert.equal(drawRange.count, 3);
+  assert.equal(batch.visible, true);
+  assert.deepEqual([...index.array.slice(0, 3)], [0, 2, 1]);
+});

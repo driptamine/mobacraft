@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { batchMobileProps } from './dota-prop-batches.js';
+import { batchMobileTerrain } from './dota-terrain-batches.js';
 
 const CELL_SIZE = 24;
 const SMALL_DECOR = /^materials\/models\/props_nature\/(?:flowers|plants|mushrooms|campfire_rocks|river_rocks)[^/]*\.vmat$/i;
@@ -75,10 +76,12 @@ export function groupDotaScenery(
   }
 
   const regions = [...cells.values()];
-  const props = mobileViewportHeight
-    ? batchMobileProps(root, regions.map(cell => cell.node),
+  const mobileRegions = mobileViewportHeight ? regions.map(cell => cell.node) : undefined;
+  const props = mobileRegions
+    ? batchMobileProps(root, mobileRegions,
       new Set(regions.flatMap(cell => cell.decor.map(item => item.mesh))))
     : undefined;
+  const updateTerrain = mobileRegions ? batchMobileTerrain(root, mobileRegions) : undefined;
   const frustum = new THREE.Frustum();
   const clip = new THREE.Matrix4();
   let trimDecor = false;
@@ -105,6 +108,7 @@ export function groupDotaScenery(
       }
     }
     props?.update(frustum);
+    updateTerrain?.(frustum);
   }
 
   return {
