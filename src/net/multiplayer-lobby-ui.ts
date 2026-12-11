@@ -331,8 +331,28 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
     panel.querySelector<HTMLInputElement>('#mp-chat-input')!.disabled = screen !== 'lobby';
     panel.querySelector<HTMLButtonElement>('#mp-chat-form button')!.disabled = screen !== 'lobby';
   }
+  const compactLobby = window.matchMedia('(pointer: coarse), (max-width: 820px)');
+  const columns = $('.mp-columns');
+  const players = $('.mp-left');
+  const footer = $('.mp-parchment');
+  const connectionSettings = $('.mp-connection');
+
+  function placeLobbyControls(): void {
+    if (compactLobby.matches && screen === 'lobby') {
+      if (footer.parentElement === panel) return;
+      columns.append(connectionSettings);
+      panel.append(footer);
+    } else if (footer.parentElement !== players) {
+      players.append(footer);
+      panel.insertBefore(connectionSettings, status ?? null);
+    }
+  }
+
+  compactLobby.addEventListener('change', placeLobbyControls);
+
   function render(): void {
     panel.dataset.screen = screen;
+    placeLobbyControls();
     panel.querySelector('h1')!.textContent = TITLES[screen];
     $('#mp-list-title').textContent = screen === 'servers' ? 'List of Games' : screen === 'maps' ? 'Select Battlefield' : 'Players List';
     $('#mp-list').replaceChildren(); $('#mp-actions').replaceChildren();
@@ -378,7 +398,11 @@ export function mountMultiplayerLobby(panel: HTMLElement, options: {
     }
   }
   const polling = setInterval(() => {
-    if (!panel.isConnected) { clearInterval(polling); return; }
+    if (!panel.isConnected) {
+      clearInterval(polling);
+      compactLobby.removeEventListener('change', placeLobbyControls);
+      return;
+    }
     if (!serverIdFromPath(window.location.pathname) && panel.closest<HTMLElement>('#webTransport-connect-overlay')?.style.display !== 'none') void refresh();
   }, 2000);
   render();
