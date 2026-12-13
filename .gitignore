@@ -7,6 +7,7 @@ batches/
 !animations/batches/
 !animations/batches/**
 models/
+/mint-models/
 assets/
 /maps/dotamap/
 /maps/dotamap-game/*.glb
