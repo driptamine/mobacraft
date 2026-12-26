@@ -12,7 +12,7 @@ cd ../mobacraft-go
 go run ./cmd/server
 ```
 
-Open Multiplayer at `http://localhost:40000`, create a game and choose a map.
+Open Multiplayer at `http://localhost:4173`, create a game and choose a map.
 Share `/server/<id>` with another browser or incognito window, or add Computer
 slots before starting. The UI discovers the local WebTransport endpoint and
 certificate automatically and falls back to WebSocket when the server advertises
@@ -29,7 +29,7 @@ CLI and shows dependencies, KV3 data and an interactive Three.js diagram of
 emitters, control points and child effects. Pass an alternate VPK path with
 `npm run particles:read -- /path/to/pak01_dir.vpk`.
 
-Open `http://localhost:40000/projectiles` to preview Batch 1 and Batch 2 attacks
+Open `http://localhost:4173/projectiles` to preview Batch 1 and Batch 2 attacks
 and projectile abilities with the same Three.js effects used in combat. Use
 `/projectiles?batch=2` to open Batch 2 directly.
 

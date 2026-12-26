@@ -113,7 +113,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_MAP_BASE': JSON.stringify(mapBase),
     },
     server: {
-      port: 40000,
+      port: 4173,
       strictPort: true,
       open: true,
       // ECS/Three state cannot survive a module reload. File edits otherwise
