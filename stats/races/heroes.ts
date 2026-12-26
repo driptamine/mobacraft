@@ -1,6 +1,7 @@
 import type { UnitStats } from '../types.js';
 import catalog from '../../animations/heroes.json';
 import { batch1Heroes } from './batch1/heroes.js';
+import mintModels from './mint-models.json';
 
 export interface RecruitableHero extends UnitStats {
   name: string;
@@ -30,6 +31,12 @@ const entries: Record<string, CatalogEntry> = {
   },
 };
 
+const flyingMintModels = new Set([
+  'armored-demon-lord', 'black-dragon', 'blue-ice-dragon', 'fire-phoenix-bird',
+  'flying-dragon', 'griffin-creature', 'red-winged-dragon', 'stone-gargoyle-creature',
+]);
+const slitheringMintModels = new Set(['chinese-dragon', 'sea-serpent-monster']);
+
 export const heroRoster: RecruitableHero[] = [
   ...batch1Heroes.map((hero) => ({ ...hero, name: hero.name!, title: hero.name!.replace(/_/g, ' '), batch: 1, available: true })),
   ...Object.entries(entries).map(([name, entry]): RecruitableHero => ({
@@ -47,6 +54,29 @@ export const heroRoster: RecruitableHero[] = [
     armor: 'infantry_hmed',
     weapon: entry.ranged ? 'lasgun' : 'sword',
     attackRange: entry.ranged ? 30 : 3,
+    size: 1,
+    squadSize: 1,
+    movementSpeedMultiplier: 1.3,
+  })),
+  ...mintModels.filter(({ slug }) => slug !== 'anime-demon-lord-character').map(({ slug, batch, model }): RecruitableHero => ({
+    name: `mint_${slug.replace(/-/g, '_')}`,
+    title: slug.replace(/-/g, ' '),
+    batch,
+    available: true,
+    model,
+    icon: `/images/mint/${slug}.jpg`,
+    animations: batch === 5 ? undefined : {
+      idle: 'idle',
+      run: flyingMintModels.has(slug) ? 'fly' : slitheringMintModels.has(slug) ? 'slither' : 'run',
+      firing: 'attack', melee: 'attack', cast: 'attack',
+    },
+    lazyLoad: true,
+    cost: 200,
+    time: 20,
+    hp: 950,
+    armor: 'infantry_hmed',
+    weapon: 'sword',
+    attackRange: 3,
     size: 1,
     squadSize: 1,
     movementSpeedMultiplier: 1.3,

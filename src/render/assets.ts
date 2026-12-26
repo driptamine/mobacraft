@@ -10,7 +10,7 @@ export function modelUrl(path: string): string {
     return path;
   }
   if (localPreview()) return '/' + path.replace(/^\/+/, '');
-  if (MODEL_BASE && !path.startsWith('/mint-models/')) {
+  if (MODEL_BASE) {
     const clean = String(path).replace(/^\/+/, '');
     return `${MODEL_BASE}/${clean}`;
   }

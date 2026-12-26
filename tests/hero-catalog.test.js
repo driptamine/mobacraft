@@ -4,20 +4,22 @@ import fs from 'node:fs';
 import { heroRoster, recruitableHeroes, heroBatches, filterHeroes } from '../stats/races/heroes.js';
 import { FACTIONS, factionContainers, countFactionModels, loadFactionModels, loadFactionUnitModel } from '../src/factions.js';
 
-test('HQ catalog covers every batch with unique heroes and real portrait PNGs', () => {
+test('HQ catalog covers every batch with unique heroes and portraits', () => {
   assert.deepEqual(heroBatches, Array.from({ length: 13 }, (_, i) => i + 1));
-  assert.equal(heroRoster.length, 117);
+  assert.equal(heroRoster.length, 189);
   assert.equal(new Set(heroRoster.map((hero) => hero.name)).size, heroRoster.length);
-  assert.equal(recruitableHeroes.length, 116);
+  assert.equal(recruitableHeroes.length, 188);
   for (const hero of heroRoster) {
     const icon = fs.readFileSync(hero.icon.startsWith('/') ? `public${hero.icon}` : hero.icon);
-    assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `${hero.name} PNG`);
+    assert.ok(icon.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+      || (hero.model?.startsWith('/mint-models/') && icon.subarray(0, 3).toString('hex') === 'ffd8ff'), `${hero.name} portrait`);
     if (hero.available) {
       assert.ok(fs.existsSync(hero.model.replace(/^\//, '')), `${hero.name} assembled model exists`);
       assert.equal(FACTIONS.ig.units.find((u) => u.name === hero.name)?.model, hero.model);
     }
   }
   assert.equal(heroRoster.find((h) => h.name === 'marci').available, false, 'missing body stays visible but cannot be recruited');
+  assert.equal(heroRoster.filter(hero => hero.model?.startsWith('/mint-models/')).length, 73);
 });
 
 test('hero search supports display names, source names and batch filters', () => {

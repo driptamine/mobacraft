@@ -364,10 +364,11 @@ export function _makeFactionSoldierMesh(container: GltfContainer, teamKey: strin
   root._instanceData = instance;
 
   // Scale the animated rig separately from the selection ring and hitbox.
-  // Demon Lord's idle mesh measures 1.82 units versus Lina's 4.46.
+  // Mint models are authored around 1.9 units tall, smaller than most Dota heroes.
+  const mintModel = metaPayload.unitType === 'anime_demon_lord' || metaPayload.unitType?.startsWith('mint_');
   const modelScale = metaPayload.unitType === 'radiant_siege_creep' ? .65
     : metaPayload.unitType === 'dire_siege_creep' ? .8
-    : metaPayload.unitType === 'anime_demon_lord' ? 2.45 : 1;
+    : mintModel ? 2.45 : 1;
   const modelParent = modelScale === 1 ? root : new THREE.Group();
   if (modelParent !== root) {
     modelParent.scale.setScalar(modelScale);
@@ -389,6 +390,13 @@ export function _makeFactionSoldierMesh(container: GltfContainer, teamKey: strin
       });
     });
   });
+
+  // Mint GLBs put their origin near the middle of the body. Scaling around
+  // that origin pushes the feet below ground, so align the visual bounds.
+  if (mintModel) {
+    const bounds = new THREE.Box3().setFromObject(modelParent);
+    if (!bounds.isEmpty()) modelParent.position.y -= bounds.min.y;
+  }
 
   childMeshes(root).forEach((mesh) => {
     mesh.userData.pickable = true;

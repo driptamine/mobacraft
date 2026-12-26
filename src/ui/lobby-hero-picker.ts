@@ -32,6 +32,32 @@ function openHeroPicker(selected: string | undefined, playerName: string, onPick
   const title = document.createElement('h2'); title.textContent = `CHOOSE HERO · ${playerName}`;
   const close = document.createElement('button'); close.type = 'button'; close.textContent = 'CLOSE';
   close.addEventListener('click', () => dialog.close()); header.append(title, close);
+  const tabs = document.createElement('div'); tabs.className = 'lobby-hero-tabs';
+  tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Model collection');
+  const collections = [
+    { id: 'dota2-models', label: 'dota2-models' },
+    { id: 'mint-models', label: 'mint-models' },
+  ] as const;
+  let collection: (typeof collections)[number]['id'] = 'mint-models';
+  const tabButtons = collections.map(({ id, label }) => {
+    const tab = document.createElement('button'); tab.type = 'button'; tab.id = `lobby-${id}`;
+    tab.setAttribute('role', 'tab'); tab.textContent = label;
+    tab.addEventListener('click', () => { collection = id; updateTabs(); render(); });
+    tabs.append(tab); return tab;
+  });
+  tabs.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabButtons.length - 1
+      : (tabButtons.findIndex(tab => tab.getAttribute('aria-selected') === 'true') + (event.key === 'ArrowRight' ? 1 : tabButtons.length - 1)) % tabButtons.length;
+    tabButtons[next].click(); tabButtons[next].focus();
+  });
+  function updateTabs(): void {
+    for (const tab of tabButtons) {
+      const active = tab.id === `lobby-${collection}`;
+      tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
+    }
+  }
   const filters = document.createElement('div'); filters.className = 'lobby-hero-filters';
   const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Search heroes…'; search.setAttribute('aria-label', 'Search heroes');
   const batch = document.createElement('select'); batch.setAttribute('aria-label', 'Hero batch');
@@ -42,7 +68,8 @@ function openHeroPicker(selected: string | undefined, playerName: string, onPick
   filters.append(search, batch, count);
   const grid = document.createElement('div'); grid.className = 'lobby-hero-grid';
   function render(): void {
-    const heroes = filterHeroes(batch.value === 'all' ? null : Number(batch.value), search.value);
+    const heroes = filterHeroes(batch.value === 'all' ? null : Number(batch.value), search.value)
+      .filter(hero => Boolean(hero.model?.startsWith('/mint-models/')) === (collection === 'mint-models'));
     count.textContent = `${heroes.length} heroes`;
     grid.replaceChildren();
     for (const hero of heroes) {
@@ -63,6 +90,6 @@ function openHeroPicker(selected: string | undefined, playerName: string, onPick
   search.addEventListener('input', render); batch.addEventListener('change', render);
   dialog.addEventListener('keydown', event => event.stopPropagation());
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
-  dialog.append(header, filters, grid); document.body.append(dialog);
-  render(); dialog.showModal(); search.focus();
+  dialog.append(header, tabs, filters, grid); document.body.append(dialog);
+  updateTabs(); render(); dialog.showModal(); search.focus();
 }

@@ -11,18 +11,10 @@ type Catalog = 'dota' | 'mint';
 const titleCase = (title: string) =>
   title.replace(/(^|\s)\p{Ll}/gu, letter => letter.toUpperCase());
 
-const mintFiles = import.meta.glob<string>([
-  '../../mint-models/batch-*/rigged/*-rigged.glb',
-  '!../../mint-models/batch-01/rigged/anime-demon-lord-character-rigged.glb',
-], { query: '?url', eager: true, import: 'default' });
 const demonLord = filterHeroes(null, 'anime demon lord').find(hero => hero.name === 'anime_demon_lord')!;
-const mintHeroes: EditorHero[] = [
-  demonLord,
-  ...Object.entries(mintFiles).map(([path, model]) => {
-    const name = path.split('/').pop()!.replace(/-rigged\.glb$/, '');
-    return { name, model, title: titleCase(name.replace(/-/g, ' ')), icon: `/images/mint/${name}.jpg` };
-  }),
-].sort((a, b) => a.title.localeCompare(b.title));
+const mintHeroes: EditorHero[] = filterHeroes(null, '')
+  .filter(hero => hero.model?.startsWith('/mint-models/'))
+  .sort((a, b) => a.title.localeCompare(b.title));
 
 function firstClip(hero: EditorHero, clips: THREE.AnimationClip[]): number {
   const names = hero.animations as Record<string, string> | undefined;
@@ -46,10 +38,10 @@ export function mountHeroEditor(): void {
     <div class="hero-editor-workspace">
       <aside class="hero-editor-library" aria-label="Каталог героев">
         <div class="hero-editor-tabs" role="tablist" aria-label="Коллекции героев">
-          <button id="hero-editor-dota" type="button" role="tab" aria-selected="true" aria-controls="hero-editor-catalog" data-catalog="dota">Dota 2</button>
-          <button id="hero-editor-mint" type="button" role="tab" aria-selected="false" aria-controls="hero-editor-catalog" data-catalog="mint" tabindex="-1">Mint</button>
+          <button id="hero-editor-dota" type="button" role="tab" aria-selected="false" aria-controls="hero-editor-catalog" data-catalog="dota" tabindex="-1">dota2-models</button>
+          <button id="hero-editor-mint" type="button" role="tab" aria-selected="true" aria-controls="hero-editor-catalog" data-catalog="mint">mint-models</button>
         </div>
-        <div id="hero-editor-catalog" role="tabpanel" aria-labelledby="hero-editor-dota">
+        <div id="hero-editor-catalog" role="tabpanel" aria-labelledby="hero-editor-mint">
           <input type="search" aria-label="Поиск героев" placeholder="Поиск по имени" autocomplete="off">
           <div class="hero-editor-grid"></div>
           <p class="hero-editor-empty" hidden>Герои не найдены</p>
@@ -81,7 +73,7 @@ export function mountHeroEditor(): void {
   const status = page.querySelector<HTMLParagraphElement>('.hero-editor-status')!;
   const clips = page.querySelector<HTMLSelectElement>('select')!;
   const pause = page.querySelector<HTMLButtonElement>('.hero-editor-playback button')!;
-  let catalog: Catalog = 'dota';
+  let catalog: Catalog = 'mint';
   let selected: EditorHero | undefined;
   let requested = 0;
   let loading = false;
@@ -164,9 +156,7 @@ export function mountHeroEditor(): void {
     if (loading || !hero?.model || closed) return;
     loading = true;
     const ticket = requested;
-    const url = catalog === 'mint' && hero !== demonLord
-      ? hero.model
-      : modelUrl('/' + hero.model.replace(/^\/+/, ''));
+    const url = modelUrl('/' + hero.model.replace(/^\/+/, ''));
     try {
       viewer ??= createViewer(stage);
       const asset = await loadGltf(url);

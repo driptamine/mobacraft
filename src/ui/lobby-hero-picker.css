@@ -10,6 +10,9 @@
 .lobby-hero-picker button,.lobby-hero-picker input,.lobby-hero-picker select { font:inherit; background:#111411; color:#deded0; border:1px solid #7d8874; border-radius:4px; }
 .lobby-hero-picker button { cursor:pointer; }
 .lobby-hero-picker header button { padding:8px 18px; }
+.lobby-hero-tabs { display:flex; gap:8px; border-bottom:1px solid #56604e; }
+.lobby-hero-tabs button { padding:9px 14px; border-radius:4px 4px 0 0; }
+.lobby-hero-tabs button[aria-selected=true] { color:#e1cd84; border-color:#e1cd84; border-bottom-color:#1c211b; background:#252b22; }
 .lobby-hero-filters { display:flex; align-items:center; gap:10px; }
 .lobby-hero-filters input { min-width:0; flex:1; padding:9px; }
 .lobby-hero-filters select { padding:9px; }

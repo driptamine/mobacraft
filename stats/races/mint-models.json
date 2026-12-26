@@ -1,0 +1,367 @@
+[
+  {
+    "slug": "alien-warrior-character",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/alien-warrior-character-rigged.glb"
+  },
+  {
+    "slug": "anime-demon-girl",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/anime-demon-girl-rigged.glb"
+  },
+  {
+    "slug": "anime-demon-lord-character",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/anime-demon-lord-character-rigged.glb"
+  },
+  {
+    "slug": "anime-elf-girl",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/anime-elf-girl-rigged.glb"
+  },
+  {
+    "slug": "anime-vampire-girl",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/anime-vampire-girl-rigged.glb"
+  },
+  {
+    "slug": "anime-wizard-boy",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/anime-wizard-boy-rigged.glb"
+  },
+  {
+    "slug": "armored-demon-lord",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/armored-demon-lord-rigged.glb"
+  },
+  {
+    "slug": "bandaged-mummy",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/bandaged-mummy-rigged.glb"
+  },
+  {
+    "slug": "black-dragon",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/black-dragon-rigged.glb"
+  },
+  {
+    "slug": "blue-ice-dragon",
+    "batch": 1,
+    "model": "/mint-models/batch-01/rigged/blue-ice-dragon-rigged.glb"
+  },
+  {
+    "slug": "cave-troll",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/cave-troll-rigged.glb"
+  },
+  {
+    "slug": "chinese-dragon",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/chinese-dragon-rigged.glb"
+  },
+  {
+    "slug": "cyclops-giant",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/cyclops-giant-rigged.glb"
+  },
+  {
+    "slug": "dark-elf-warrior",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/dark-elf-warrior-rigged.glb"
+  },
+  {
+    "slug": "dwarf-warrior-character",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/dwarf-warrior-character-rigged.glb"
+  },
+  {
+    "slug": "elf-archer-character",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/elf-archer-character-rigged.glb"
+  },
+  {
+    "slug": "elf-mage-character",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/elf-mage-character-rigged.glb"
+  },
+  {
+    "slug": "fantasy-dwarf-king",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/fantasy-dwarf-king-rigged.glb"
+  },
+  {
+    "slug": "female-elf-warrior",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/female-elf-warrior-rigged.glb"
+  },
+  {
+    "slug": "female-vampire-character",
+    "batch": 2,
+    "model": "/mint-models/batch-02/rigged/female-vampire-character-rigged.glb"
+  },
+  {
+    "slug": "fire-phoenix-bird",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/fire-phoenix-bird-rigged.glb"
+  },
+  {
+    "slug": "flying-dragon",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/flying-dragon-rigged.glb"
+  },
+  {
+    "slug": "forest-troll",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/forest-troll-rigged.glb"
+  },
+  {
+    "slug": "goblin-shaman",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/goblin-shaman-rigged.glb"
+  },
+  {
+    "slug": "gothic-vampire-character",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/gothic-vampire-character-rigged.glb"
+  },
+  {
+    "slug": "griffin-creature",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/griffin-creature-rigged.glb"
+  },
+  {
+    "slug": "hooded-necromancer-character",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/hooded-necromancer-character-rigged.glb"
+  },
+  {
+    "slug": "japanese-oni-demon",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/japanese-oni-demon-rigged.glb"
+  },
+  {
+    "slug": "lich-undead-sorcerer",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/lich-undead-sorcerer-rigged.glb"
+  },
+  {
+    "slug": "lizardfolk-warrior",
+    "batch": 3,
+    "model": "/mint-models/batch-03/rigged/lizardfolk-warrior-rigged.glb"
+  },
+  {
+    "slug": "minotaur-creature",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/minotaur-creature-rigged.glb"
+  },
+  {
+    "slug": "ogre-creature",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/ogre-creature-rigged.glb"
+  },
+  {
+    "slug": "orc-warrior",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/orc-warrior-rigged.glb"
+  },
+  {
+    "slug": "red-winged-dragon",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/red-winged-dragon-rigged.glb"
+  },
+  {
+    "slug": "sea-serpent-monster",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/sea-serpent-monster-rigged.glb"
+  },
+  {
+    "slug": "stone-gargoyle-creature",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/stone-gargoyle-creature-rigged.glb"
+  },
+  {
+    "slug": "stone-golem",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/stone-golem-rigged.glb"
+  },
+  {
+    "slug": "stylized-orc-character",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/stylized-orc-character-rigged.glb"
+  },
+  {
+    "slug": "tiefling-character",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/tiefling-character-rigged.glb"
+  },
+  {
+    "slug": "vampire-hunter",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/vampire-hunter-rigged.glb"
+  },
+  {
+    "slug": "werewolf-creature",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/werewolf-creature-rigged.glb"
+  },
+  {
+    "slug": "wizard-apprentice-character",
+    "batch": 4,
+    "model": "/mint-models/batch-04/rigged/wizard-apprentice-character-rigged.glb"
+  },
+  {
+    "slug": "african-king-in-royal-robes",
+    "batch": 5,
+    "model": "/mint-models/batch-05/african-king-in-royal-robes.glb"
+  },
+  {
+    "slug": "ancient-chinese-warrior",
+    "batch": 5,
+    "model": "/mint-models/batch-05/ancient-chinese-warrior.glb"
+  },
+  {
+    "slug": "ancient-egyptian-soldier",
+    "batch": 5,
+    "model": "/mint-models/batch-05/ancient-egyptian-soldier.glb"
+  },
+  {
+    "slug": "ancient-persian-warrior",
+    "batch": 5,
+    "model": "/mint-models/batch-05/ancient-persian-warrior.glb"
+  },
+  {
+    "slug": "anime-assassin-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/anime-assassin-character.glb"
+  },
+  {
+    "slug": "anime-warrior-girl",
+    "batch": 5,
+    "model": "/mint-models/batch-05/anime-warrior-girl.glb"
+  },
+  {
+    "slug": "arabian-warrior-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/arabian-warrior-character.glb"
+  },
+  {
+    "slug": "armored-fantasy-knight",
+    "batch": 5,
+    "model": "/mint-models/batch-05/armored-fantasy-knight.glb"
+  },
+  {
+    "slug": "armored-samurai-mech",
+    "batch": 5,
+    "model": "/mint-models/batch-05/armored-samurai-mech.glb"
+  },
+  {
+    "slug": "armored-skeleton-knight",
+    "batch": 5,
+    "model": "/mint-models/batch-05/armored-skeleton-knight.glb"
+  },
+  {
+    "slug": "athena-greek-goddess",
+    "batch": 5,
+    "model": "/mint-models/batch-05/athena-greek-goddess.glb"
+  },
+  {
+    "slug": "barbarian-warrior-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/barbarian-warrior-character.glb"
+  },
+  {
+    "slug": "battle-robot",
+    "batch": 5,
+    "model": "/mint-models/batch-05/battle-robot.glb"
+  },
+  {
+    "slug": "dark-angel-with-black-wings",
+    "batch": 5,
+    "model": "/mint-models/batch-05/dark-angel-with-black-wings.glb"
+  },
+  {
+    "slug": "fantasy-cleric-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/fantasy-cleric-character.glb"
+  },
+  {
+    "slug": "fantasy-druid-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/fantasy-druid-character.glb"
+  },
+  {
+    "slug": "fantasy-giant-with-club",
+    "batch": 5,
+    "model": "/mint-models/batch-05/fantasy-giant-with-club.glb"
+  },
+  {
+    "slug": "fantasy-paladin-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/fantasy-paladin-character.glb"
+  },
+  {
+    "slug": "fantasy-warrior-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/fantasy-warrior-character.glb"
+  },
+  {
+    "slug": "female-samurai-warrior",
+    "batch": 5,
+    "model": "/mint-models/batch-05/female-samurai-warrior.glb"
+  },
+  {
+    "slug": "female-sorceress",
+    "batch": 5,
+    "model": "/mint-models/batch-05/female-sorceress.glb"
+  },
+  {
+    "slug": "female-viking-warrior",
+    "batch": 5,
+    "model": "/mint-models/batch-05/female-viking-warrior.glb"
+  },
+  {
+    "slug": "grim-reaper-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/grim-reaper-character.glb"
+  },
+  {
+    "slug": "hades-greek-god",
+    "batch": 5,
+    "model": "/mint-models/batch-05/hades-greek-god.glb"
+  },
+  {
+    "slug": "krampus-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/krampus-character.glb"
+  },
+  {
+    "slug": "low-poly-dark-fantasy-knight",
+    "batch": 5,
+    "model": "/mint-models/batch-05/low-poly-dark-fantasy-knight.glb"
+  },
+  {
+    "slug": "mongol-warrior",
+    "batch": 5,
+    "model": "/mint-models/batch-05/mongol-warrior.glb"
+  },
+  {
+    "slug": "skeleton-archer",
+    "batch": 5,
+    "model": "/mint-models/batch-05/skeleton-archer.glb"
+  },
+  {
+    "slug": "skeleton-pirate",
+    "batch": 5,
+    "model": "/mint-models/batch-05/skeleton-pirate.glb"
+  },
+  {
+    "slug": "spartan-hoplite-warrior",
+    "batch": 5,
+    "model": "/mint-models/batch-05/spartan-hoplite-warrior.glb"
+  },
+  {
+    "slug": "viking-warrior-character",
+    "batch": 5,
+    "model": "/mint-models/batch-05/viking-warrior-character.glb"
+  }
+]

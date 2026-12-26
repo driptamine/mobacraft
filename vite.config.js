@@ -21,7 +21,7 @@ function serveLocalPreviewAssets(server) {
     } catch {
       return next();
     }
-    if (!/^\/(assets|batches|maps|models)\//.test(pathname)) return next();
+    if (!/^\/(assets|batches|maps|models|mint-models)\//.test(pathname)) return next();
     const relative = pathname.slice(1);
     const file = path.resolve(root, relative);
     if (path.relative(root, file).startsWith('..')) return next();
@@ -96,9 +96,6 @@ export default defineConfig(({ mode }) => {
         name: 'sync-runtime-assets',
         configurePreviewServer: serveLocalPreviewAssets,
         closeBundle() {
-          const hero = 'mint-models/batch-01/rigged/anime-demon-lord-character-rigged.glb';
-          fs.mkdirSync(path.dirname(path.join('dist', hero)), { recursive: true });
-          fs.copyFileSync(hero, path.join('dist', hero));
           const roots = [];
           const syncModels = env.GRIM_SYNC_MODELS === '1' || process.env.GRIM_SYNC_MODELS === '1';
           if (syncModels) {

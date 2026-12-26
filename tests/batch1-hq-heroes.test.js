@@ -37,6 +37,19 @@ test('hero meshes get the wide selection torus', () => {
   assert.equal(troopRoot._selDisc.geometry.parameters.radius, 0.75);
 });
 
+test('Mint models stand on the ground after their visual scale is applied', () => {
+  const model = new THREE.Group();
+  model.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial()));
+  const container = { scene: model, meshes: [], _hiddenNodes: [], dispose() {}, animations: [] };
+  for (const unitType of ['mint_skeleton_archer', 'anime_demon_lord']) {
+    const root = _makeFactionSoldierMesh(container, 'blue', { unitType, faction: 'ig' }, 'ig');
+    const visual = root.children.find(child => child.scale.x === 2.45);
+    assert.ok(visual, `${unitType} has the Mint visual scale`);
+    const bounds = new THREE.Box3().setFromObject(visual);
+    assert.ok(Math.abs(bounds.min.y) < 0.01, `${unitType} feet meet the ground`);
+  }
+});
+
 test('HQ grid offers a heroes window that trains from the roster', () => {
   const src = fs.readFileSync(path.join(root, 'src/hud/components/ActionsGrid.tsx'), 'utf8');
   assert.ok(src.includes("label=\"HEROES\""), 'HQ grid has a HEROES button');
