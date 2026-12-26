@@ -52,7 +52,8 @@ export function mountHeroEditor(): void {
           <p class="hero-editor-empty" hidden>Герои не найдены</p>
         </div>
       </aside>
-      <section class="hero-editor-viewer" aria-label="Просмотр героя">
+      <div class="hero-editor-splitter" role="separator" tabindex="0" title="Перетащите, чтобы изменить размер панелей" aria-label="Размер каталога героев" aria-controls="hero-editor-catalog hero-editor-viewer" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>
+      <section id="hero-editor-viewer" class="hero-editor-viewer" aria-label="Просмотр героя">
         <div class="hero-editor-toolbar">
           <h2>Просмотр модели</h2>
           <div class="hero-editor-playback">
@@ -70,6 +71,9 @@ export function mountHeroEditor(): void {
   document.body.replaceChildren(page);
 
   const search = page.querySelector<HTMLInputElement>('input')!;
+  const workspace = page.querySelector<HTMLDivElement>('.hero-editor-workspace')!;
+  const library = page.querySelector<HTMLElement>('.hero-editor-library')!;
+  const splitter = page.querySelector<HTMLDivElement>('.hero-editor-splitter')!;
   const tabs = Array.from(page.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
   const panel = page.querySelector<HTMLElement>('[role="tabpanel"]')!;
   const grid = page.querySelector<HTMLDivElement>('.hero-editor-grid')!;
@@ -85,6 +89,65 @@ export function mountHeroEditor(): void {
   let loading = false;
   let closed = false;
   let viewer: ReturnType<typeof createViewer> | undefined;
+
+  const mobileLayout = () => window.matchMedia('(max-width: 690px)').matches;
+  function panelLimits(): { min: number; max: number; total: number } {
+    const total = mobileLayout() ? workspace.clientHeight : workspace.clientWidth;
+    const min = Math.min(mobileLayout() ? 145 : 220, total * .35);
+    const max = Math.max(min, total - (mobileLayout() ? 180 : 240));
+    return { min, max, total };
+  }
+
+  function updateSplitterLabel(): void {
+    const mobile = mobileLayout();
+    const { min, max, total } = panelLimits();
+    const size = mobile ? library.getBoundingClientRect().height : library.getBoundingClientRect().width;
+    const percent = total ? Math.round(size / total * 100) : 0;
+    splitter.setAttribute('aria-orientation', mobile ? 'horizontal' : 'vertical');
+    splitter.setAttribute('aria-valuemin', String(total ? Math.round(min / total * 100) : 0));
+    splitter.setAttribute('aria-valuemax', String(total ? Math.round(max / total * 100) : 100));
+    splitter.setAttribute('aria-valuenow', String(percent));
+    splitter.setAttribute('aria-valuetext', `${mobile ? 'Высота' : 'Ширина'} каталога ${percent}%`);
+  }
+
+  function setPanelSize(size: number): void {
+    const { min, max } = panelLimits();
+    workspace.style.setProperty(mobileLayout() ? '--library-height' : '--library-width', `${Math.min(max, Math.max(min, size))}px`);
+    updateSplitterLabel();
+  }
+
+  splitter.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    splitter.setPointerCapture(event.pointerId);
+    workspace.classList.add('is-resizing');
+  });
+  splitter.addEventListener('pointermove', event => {
+    if (!splitter.hasPointerCapture(event.pointerId)) return;
+    const bounds = workspace.getBoundingClientRect();
+    setPanelSize(mobileLayout() ? bounds.bottom - event.clientY : event.clientX - bounds.left);
+  });
+  const finishResize = () => workspace.classList.remove('is-resizing');
+  splitter.addEventListener('pointerup', finishResize);
+  splitter.addEventListener('pointercancel', finishResize);
+  splitter.addEventListener('lostpointercapture', finishResize);
+  splitter.addEventListener('keydown', event => {
+    const mobile = mobileLayout();
+    const { min, max } = panelLimits();
+    const key = event.key;
+    const delta = mobile ? (key === 'ArrowUp' ? 16 : key === 'ArrowDown' ? -16 : 0)
+      : (key === 'ArrowRight' ? 16 : key === 'ArrowLeft' ? -16 : 0);
+    if (!delta && key !== 'Home' && key !== 'End') return;
+    event.preventDefault();
+    const current = mobile ? library.getBoundingClientRect().height : library.getBoundingClientRect().width;
+    setPanelSize(key === 'Home' ? min : key === 'End' ? max : current + delta);
+  });
+  splitter.addEventListener('dblclick', () => {
+    workspace.style.removeProperty(mobileLayout() ? '--library-height' : '--library-width');
+    updateSplitterLabel();
+  });
+  window.addEventListener('resize', updateSplitterLabel);
+  requestAnimationFrame(updateSplitterLabel);
 
   function updateSelection(): void {
     for (const card of grid.querySelectorAll('button')) {
@@ -238,6 +301,7 @@ export function mountHeroEditor(): void {
     if (event.persisted) return;
     closed = true;
     viewer?.dispose();
+    window.removeEventListener('resize', updateSplitterLabel);
   });
   window.addEventListener('popstate', applyRoute);
   updateGrid();
