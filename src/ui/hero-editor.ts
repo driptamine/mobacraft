@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { filterHeroes, type RecruitableHero } from '../../stats/races/heroes.js';
 import { assetUrl, modelUrl } from '../render/assets.js';
 import { loadGltf, stripRootMotion, type GltfContainer } from '../render/gltf-models.js';
+import { findEditorHero, heroEditorId, heroEditorSlug } from './hero-editor-route.js';
 import './hero-editor.css';
 
 type EditorHero = Pick<RecruitableHero, 'name' | 'title' | 'model' | 'icon' | 'animations' | 'weapon'>;
@@ -11,10 +12,12 @@ type Catalog = 'dota' | 'mint';
 const titleCase = (title: string) =>
   title.replace(/(^|\s)\p{Ll}/gu, letter => letter.toUpperCase());
 
-const demonLord = filterHeroes(null, 'anime demon lord').find(hero => hero.name === 'anime_demon_lord')!;
 const mintHeroes: EditorHero[] = filterHeroes(null, '')
   .filter(hero => hero.model?.startsWith('/mint-models/'))
   .sort((a, b) => a.title.localeCompare(b.title));
+const dotaHeroes: EditorHero[] = filterHeroes(null, '')
+  .filter(hero => hero.available && !hero.model?.startsWith('/mint-models/'));
+const editorHeroes = [...mintHeroes, ...dotaHeroes];
 
 function firstClip(hero: EditorHero, clips: THREE.AnimationClip[]): number {
   const names = hero.animations as Record<string, string> | undefined;
@@ -29,6 +32,8 @@ function firstClip(hero: EditorHero, clips: THREE.AnimationClip[]): number {
 }
 
 export function mountHeroEditor(): void {
+  const initialHero = findEditorHero(location.pathname, editorHeroes);
+  const initialCatalog: Catalog = initialHero && !initialHero.model?.startsWith('/mint-models/') ? 'dota' : 'mint';
   const page = document.createElement('main');
   page.className = 'hero-editor';
   page.innerHTML = `
@@ -38,10 +43,10 @@ export function mountHeroEditor(): void {
     <div class="hero-editor-workspace">
       <aside class="hero-editor-library" aria-label="Каталог героев">
         <div class="hero-editor-tabs" role="tablist" aria-label="Коллекции героев">
-          <button id="hero-editor-dota" type="button" role="tab" aria-selected="false" aria-controls="hero-editor-catalog" data-catalog="dota" tabindex="-1">dota2-models</button>
-          <button id="hero-editor-mint" type="button" role="tab" aria-selected="true" aria-controls="hero-editor-catalog" data-catalog="mint">mint-models</button>
+          <button id="hero-editor-dota" type="button" role="tab" aria-selected="${initialCatalog === 'dota'}" aria-controls="hero-editor-catalog" data-catalog="dota" tabindex="${initialCatalog === 'dota' ? 0 : -1}">dota2-models</button>
+          <button id="hero-editor-mint" type="button" role="tab" aria-selected="${initialCatalog === 'mint'}" aria-controls="hero-editor-catalog" data-catalog="mint" tabindex="${initialCatalog === 'mint' ? 0 : -1}">mint-models</button>
         </div>
-        <div id="hero-editor-catalog" role="tabpanel" aria-labelledby="hero-editor-mint">
+        <div id="hero-editor-catalog" role="tabpanel" aria-labelledby="hero-editor-${initialCatalog}">
           <input type="search" aria-label="Поиск героев" placeholder="Поиск по имени" autocomplete="off">
           <div class="hero-editor-grid"></div>
           <p class="hero-editor-empty" hidden>Герои не найдены</p>
@@ -74,7 +79,7 @@ export function mountHeroEditor(): void {
   const status = page.querySelector<HTMLParagraphElement>('.hero-editor-status')!;
   const clips = page.querySelector<HTMLSelectElement>('select')!;
   const pause = page.querySelector<HTMLButtonElement>('.hero-editor-playback button')!;
-  let catalog: Catalog = 'mint';
+  let catalog: Catalog = initialCatalog;
   let selected: EditorHero | undefined;
   let requested = 0;
   let loading = false;
@@ -91,7 +96,7 @@ export function mountHeroEditor(): void {
     const query = search.value.trim().toLowerCase().replace(/[-_]/g, ' ');
     const heroes = catalog === 'mint'
       ? mintHeroes.filter(hero => hero.title.toLowerCase().includes(query))
-      : filterHeroes(null, query).filter(hero => hero.available && hero.name !== demonLord.name);
+      : filterHeroes(null, query).filter(hero => hero.available && !hero.model?.startsWith('/mint-models/'));
     grid.replaceChildren(...heroes.map(hero => {
       const card = document.createElement('button');
       card.type = 'button';
@@ -107,14 +112,7 @@ export function mountHeroEditor(): void {
         card.append(portrait);
       }
       card.append(name);
-      card.addEventListener('click', () => {
-        selected = hero;
-        requested++;
-        heading.textContent = titleCase(hero.title);
-        updateSelection();
-        clearPreview('Загрузка модели…');
-        void loadSelection();
-      });
+      card.addEventListener('click', () => selectHero(hero));
       return card;
     }));
     empty.hidden = heroes.length > 0;
@@ -134,7 +132,20 @@ export function mountHeroEditor(): void {
     setStatus(message);
   }
 
-  function selectCatalog(next: Catalog): void {
+  function selectHero(hero: EditorHero, updateUrl = true): void {
+    selected = hero;
+    requested++;
+    heading.textContent = titleCase(hero.title);
+    updateSelection();
+    clearPreview('Загрузка модели…');
+    if (updateUrl) {
+      const path = `/editor/${heroEditorSlug(hero.title)}`;
+      if (location.pathname !== path) history.pushState(null, '', path);
+    }
+    void loadSelection();
+  }
+
+  function selectCatalog(next: Catalog, updateUrl = true): void {
     if (catalog === next) return;
     catalog = next;
     selected = undefined;
@@ -150,6 +161,24 @@ export function mountHeroEditor(): void {
     search.value = '';
     grid.scrollTop = 0;
     updateGrid();
+    if (updateUrl) history.pushState(null, '', '/editor/');
+  }
+
+  function applyRoute(): void {
+    const hero = findEditorHero(location.pathname, editorHeroes);
+    const next: Catalog = hero && !hero.model?.startsWith('/mint-models/') ? 'dota' : 'mint';
+    if (next !== catalog) selectCatalog(next, false);
+    if (hero) {
+      search.value = '';
+      updateGrid();
+      selectHero(hero, false);
+    } else {
+      selected = undefined;
+      requested++;
+      heading.textContent = 'Просмотр модели';
+      clearPreview(heroEditorId(location.pathname) ? 'Герой не найден' : 'Выберите героя в каталоге');
+      updateSelection();
+    }
   }
 
   async function loadSelection(): Promise<void> {
@@ -210,7 +239,10 @@ export function mountHeroEditor(): void {
     closed = true;
     viewer?.dispose();
   });
+  window.addEventListener('popstate', applyRoute);
   updateGrid();
+  if (initialHero) selectHero(initialHero, false);
+  else if (heroEditorId(location.pathname)) setStatus('Герой не найден');
 }
 
 function disposeEditorModel(model: GltfContainer): void {

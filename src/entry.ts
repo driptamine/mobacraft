@@ -7,7 +7,7 @@ if (/^\/balance\/?$/.test(location.pathname)) {
   document.title = 'Projectiles · MOBACRAFT';
   document.body.replaceChildren();
   void import('./ui/hero-shot-preview.js').then(module => module.mountHeroShotPreview());
-} else if (/^\/editor\/?$/.test(location.pathname)) {
+} else if (/^\/editor(?:\/[^/]+)?\/?$/.test(location.pathname)) {
   document.title = 'Редактор героев · MOBACRAFT';
   document.body.replaceChildren();
   void import('./ui/hero-editor.js').then(module => module.mountHeroEditor());
