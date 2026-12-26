@@ -57,6 +57,7 @@ export function mountHeroEditor(): void {
         </div>
         <div class="hero-editor-stage">
           <p class="hero-editor-status" role="status">Выберите героя в каталоге</p>
+          <p class="hero-editor-controls-hint">ЛКМ — вращение · ПКМ или Shift+ЛКМ — сдвиг · колесо — масштаб</p>
         </div>
       </section>
     </div>`;
@@ -246,7 +247,8 @@ function createViewer(stage: HTMLElement) {
 
   const camera = new THREE.PerspectiveCamera(36, 1, .02, 60);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enablePan = false;
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
   controls.minDistance = .65;
   controls.maxDistance = 16;
 
@@ -283,7 +285,6 @@ function createViewer(stage: HTMLElement) {
     camera.aspect = stage.clientWidth / stage.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(stage.clientWidth, stage.clientHeight, false);
-    resetView();
     requestPaint();
   });
   observer.observe(stage);

@@ -116,6 +116,18 @@ body.hero-editor-body {
   background: radial-gradient(ellipse at 50% 42%, #292e31 0%, #171b1d 68%, #121517 100%);
 }
 .hero-editor-stage canvas { display: block; width: 100%; height: 100%; }
+.hero-editor-controls-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: #161a1ccc;
+  font-size: 11px;
+  pointer-events: none;
+}
 .hero-editor-status {
   position: absolute;
   inset: 50% 12px auto;
