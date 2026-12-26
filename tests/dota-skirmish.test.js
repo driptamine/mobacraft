@@ -16,6 +16,7 @@ const { sampleDotaHeight } = await import('../src/maps/dota-surface.js');
 const { _snapTerrainBegin, _groundAt } = await import('../src/systems/terrain.js');
 const { startDoomCreeps, systemLaneCreeps } = await import('../src/systems/lane-creeps.js');
 const { systemSquad } = await import('../src/systems/squad.js');
+const { systemMeleeCollision } = await import('../src/systems/melee-collision.js');
 const { createHeroBase } = await import('../src/entities/hero-base.js');
 const { skirmishMapCards } = await import('../src/ui/maps-menu.js');
 const { layoutFor, boundsFor } = await import('../src/maps/map-layout.js');
@@ -34,6 +35,26 @@ function fixture() {
   const bases = dotaMapBases().map(base => ({ ...base, id: createHeroBase(world, new THREE.Vector3(base.x, 0, base.z), base.team) }));
   return { world, bases };
 }
+
+test('overlapping siege creeps separate and carry their squad positions with them', async () => {
+  const { world, bases } = fixture();
+  await startDoomCreeps(world, bases, {}, dotaMapLanes());
+  const carts = world.query('laneCreep').map(id => world.get(id, 'squad'))
+    .filter(squad => squad.unitType === 'radiant_siege_creep').slice(0, 2);
+  const start = dotaMapConfig.heroStarts.blue;
+  const roots = carts.map(squad => world.get(squad.soldiers.find(id => id != null), 'mesh').root);
+  for (let i = 0; i < carts.length; i++) {
+    carts[i].position.set(start.x, 0, start.z);
+    roots[i].position.copy(carts[i].position);
+  }
+  systemMeleeCollision(world);
+  const [a, b] = roots.map(root => root.position);
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 7.79);
+  for (let i = 0; i < carts.length; i++) {
+    assert.equal(carts[i].position.x, roots[i].position.x);
+    assert.equal(carts[i].position.z, roots[i].position.z);
+  }
+});
 
 test('Skirmish includes Dota once alongside Arena', () => {
   const doom = { path: '/maps/4p_doom_spiral/4p_doom_spiral.sgb', url: 'doom', name: 'Doom', players: 4, previewUrl: null };

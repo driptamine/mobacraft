@@ -6,7 +6,7 @@ import { childMeshes, disposeObj } from '../src/render/three-helpers.js';
 import {
   bindLighting, applyObjectLighting, lightingMode, setLightingMode,
   shadowsEnabled, setShadowsEnabled, LIGHTING_STORAGE_KEY, SHADOWS_STORAGE_KEY,
-  updateSunShadowCamera,
+  updateSunShadowCamera, setDotaDaylight,
 } from '../src/render/lighting.js';
 
 const saved = new Map();
@@ -81,6 +81,24 @@ test('lighting survives renderer changes and respects terrain brightness', () =>
   setLightingMode('classic');
   assert.equal(replacement.toneMapping, THREE.LinearToneMapping);assert.equal(replacement.toneMappingExposure, 1.3);
   assert.equal(sun.intensity / scene._sunBase, .5);
+});
+
+test('Dota daylight lifts ambient light and restores the terrain palette when leaving', () => {
+  const scene = new THREE.Scene();
+  const ambient = new THREE.HemisphereLight(0xffddaa, 0x392c18);
+  ambient.name = 'amb';
+  scene.add(ambient);
+  const originalSky = ambient.color.clone();
+  const originalGround = ambient.groundColor.clone();
+  bindLighting(scene, { toneMapping: THREE.NoToneMapping, toneMappingExposure: 1 }, 'high');
+  const originalIntensity = ambient.intensity;
+  setDotaDaylight(scene, true);
+  assert.ok(ambient.intensity > originalIntensity);
+  assert.ok(!ambient.color.equals(originalSky));
+  setDotaDaylight(scene, false);
+  assert.ok(ambient.color.equals(originalSky));
+  assert.ok(ambient.groundColor.equals(originalGround));
+  assert.equal(ambient.intensity, originalIntensity);
 });
 
 test('dense silhouettes follow terrain, survive texture painting and obey the shadow switch', () => {

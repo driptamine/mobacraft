@@ -58,6 +58,54 @@ const projectiles = {
     colorOverride: true,
     shape: 'tracer', speed: 34, color: 0x70e1f9,
   },
+  batrider: {
+    vpcf: 'particles/units/heroes/hero_batrider/batrider_base_attack.vpcf_c',
+    // C_OP_RenderTrails sparks core; fire/smoke child emitters stream behind
+    // it and the explosion is fire_particle_10.
+    particle: 'sparks',
+    head: 'sparks',
+    trail: 'batrider_fire',
+    launch: 'batrider_smoke',
+    impact: 'batrider_fire',
+    spriteOnly: true,
+    colorOverride: true,
+    shape: 'tracer', speed: 38, color: 0xff3a05,
+  },
+  disruptor: {
+    vpcf: 'particles/units/heroes/hero_disruptor/disruptor_base_attack.vpcf_c',
+    // C_OP_RenderTrails sparks core plus electrical arc, glow and sparkle
+    // child emitters. The parent constant is red; the emitter colors are blue.
+    particle: 'sparks',
+    head: 'sparks',
+    trail: 'disruptor_arc',
+    flare: 'disruptor_glow',
+    impact: 'disruptor_glow',
+    spriteOnly: true,
+    colorOverride: true,
+    shape: 'tracer', speed: 42, color: 0x33d6ff,
+  },
+  luna: {
+    vpcf: 'particles/units/heroes/hero_luna/luna_base_attack.vpcf_c',
+    // The projectile itself is a C_OP_RenderModels child: luna_weapon. The
+    // beam_hotwhite rope and aircraft_blue2 impact are its trail/impact.
+    model: 'models/heroes/luna/luna_weapon.vmdl_c',
+    modelName: 'luna_weapon',
+    trail: 'luna_trail',
+    impact: 'luna_impact',
+    shape: 'tracer', speed: 44, color: 0x8bb7ff,
+  },
+  rubick: {
+    vpcf: 'particles/units/heroes/hero_rubick/rubick_base_attack.vpcf_c',
+    // Parent is a green deferred light; the visible blob is the fluid_hit
+    // child, with beam_arc/beam_smoke ropes behind it.
+    particle: 'rubick_beam',
+    head: 'rubick_fluid',
+    trail: 'rubick_smoke',
+    impact: 'lich_fleck',
+    spriteOnly: true,
+    colorOverride: true,
+    shape: 'tracer', speed: 36, color: 0x4dff45,
+  },
 };
 
 const textures = {
@@ -81,6 +129,41 @@ const textures = {
   lich_impact: {
     path: 'materials/particle/sparks/sparks.vtex_c',
     frame: 'sparks_seq3.png',
+  },
+  sparks: {
+    path: 'materials/particle/sparks/sparks.vtex_c',
+    frame: 'sparks_seq7.png',
+  },
+  batrider_smoke: {
+    path: 'materials/particle/smoke3/smoke3.vtex_c',
+    frame: 'smoke3_seq4.png',
+  },
+  batrider_fire: {
+    path: 'materials/particle/fire_particle_10/fire_particle_10_low.vtex_c',
+    frame: 'fire_particle_10_low_seq0_15.png',
+  },
+  disruptor_arc: {
+    path: 'materials/particle/electrical_arc/electrical_arc.vtex_c',
+    frame: 'electrical_arc_seq0.png',
+  },
+  disruptor_glow: {
+    path: 'materials/particle/particle_glow_05.vtex_c',
+  },
+  luna_trail: {
+    path: 'materials/particle/beam_hotwhite.vtex_c',
+  },
+  luna_impact: {
+    path: 'materials/particle/particle_flares/aircraft_blue2.vtex_c',
+  },
+  rubick_beam: {
+    path: 'materials/particle/beam_arc.vtex_c',
+  },
+  rubick_smoke: {
+    path: 'materials/particle/beam_smoke_01.vtex_c',
+  },
+  rubick_fluid: {
+    path: 'materials/particle/fluidexplosions/fluid_hit.vtex_c',
+    frame: 'fluid_hit_seq0_8.png',
   },
 };
 
@@ -189,6 +272,7 @@ try {
       color: useVpcfColor ? colorSource.color : spec.color,
       colorFromVpcf: useVpcfColor,
       texture: spec.particle || spec.trail || null,
+      head: spec.head || null,
       trail: spec.trail || null,
       impact: spec.impact || null,
       launch: spec.launch || null,
@@ -221,7 +305,8 @@ try {
       // The arrow material references its texture by filename; embed it so
       // the GLB is one self-contained R2 object.
       await run(process.execPath, [join(root, 'scripts/embed-glb-images.mjs'), join(out, 'models')]);
-      for (const png of (await readdir(join(out, 'models'))).filter((file) => file.endsWith('.png'))) {
+      for (const png of (await readdir(join(out, 'models'), { recursive: true }))
+        .filter((file) => file.endsWith('.png'))) {
         await rm(join(out, 'models', png));
       }
       manifest.projectiles[hero].model = `batches/3/particles/models/${spec.modelName}.glb`;

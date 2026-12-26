@@ -18,7 +18,17 @@ interface CatalogEntry {
   ranged: boolean;
 }
 
-const entries: Record<string, CatalogEntry> = catalog;
+const entries: Record<string, CatalogEntry> = {
+  ...catalog,
+  anime_demon_lord: {
+    title: 'Anime Demon Lord',
+    batch: 1,
+    model: '/mint-models/batch-01/rigged/anime-demon-lord-character-rigged.glb',
+    icon: '/images/anime-demon-lord.png',
+    ranged: true,
+    actions: { idle: 'idle', run: 'run', firing: 'attack', melee: 'attack_alt', cast: 'cast' },
+  },
+};
 
 export const heroRoster: RecruitableHero[] = [
   ...batch1Heroes.map((hero) => ({ ...hero, name: hero.name!, title: hero.name!.replace(/_/g, ' '), batch: 1, available: true })),

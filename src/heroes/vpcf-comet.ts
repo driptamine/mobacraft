@@ -29,10 +29,13 @@ interface CometParticle {
 
 export interface VpcfCometOptions {
   ribbon?: string;
+  head?: string;
   flare?: string;
   fleck?: string;
   smoke?: string;
   color: number;
+  /** Tint for the low-alpha smoke child emitter (0x9fd8ff for Lich). */
+  smokeTint?: number;
   camera?: THREE.Camera;
 }
 
@@ -106,6 +109,19 @@ export function createVpcfComet(options: VpcfCometOptions): VpcfComet | null {
   ribbon.raycast = () => {};
   group.add(ribbon);
 
+  // Some VPCFs (Rubick's fluid_hit, Batrider's sparks) render the projectile
+  // itself as a sprite child rather than a trail alone.
+  const headTexture = vpcfTexture(options.head);
+  if (headTexture) {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: headTexture, color: tint, transparent: true, opacity: .95,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    }));
+    sprite.scale.setScalar(1.15);
+    sprite.raycast = () => {};
+    group.add(sprite);
+  }
+
   // The head flare is the aircraft_blue child emitter; two sizes reproduce the
   // hot core and its softer halo without inventing a gradient texture.
   const flareTexture = vpcfTexture(options.flare);
@@ -129,7 +145,7 @@ export function createVpcfComet(options: VpcfCometOptions): VpcfComet | null {
   const flecks = pool(vpcfTexture(options.fleck), tint, 24, THREE.AdditiveBlending);
   group.add(flecks.group);
   // smoke3b trail: the low-alpha frost smoke left behind the comet.
-  const smoke = pool(vpcfTexture(options.smoke), new THREE.Color(0x9fd8ff), 12, THREE.NormalBlending);
+  const smoke = pool(vpcfTexture(options.smoke), new THREE.Color(options.smokeTint ?? 0x9fd8ff), 12, THREE.NormalBlending);
   group.add(smoke.group);
 
   let age = 0;

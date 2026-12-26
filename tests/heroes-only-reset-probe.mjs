@@ -12,9 +12,13 @@ const fakeCanvas = { style: {} };
 globalThis.document = { getElementById: (id) => (id === 'renderCanvas' ? fakeCanvas : null) };
 
 const sceneMod = await import('../src/scene.js');
+const coreSceneMod = await import('../src/core/scene.js');
 const headlessScene = new THREE.Scene();
 headlessScene._registerShadows = () => {};
 sceneMod.__setSceneCameraForTests(headlessScene, { target: new THREE.Vector3() });
+// Mesh factories now import the migrated core scene; point it at the same
+// headless scene so makeBarracksMesh sees _registerShadows.
+coreSceneMod.__setSceneCameraForTests(headlessScene, { target: new THREE.Vector3() });
 
 const { setModelSource } = await import('../src/model-source.js');
 setModelSource('glb');

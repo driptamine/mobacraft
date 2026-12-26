@@ -200,6 +200,8 @@ export async function loadGltf(url: string, extension = '', onProgress?: (event:
     _hiddenNodes: null,
     dispose() {
       root.traverse((child: THREE.Object3D & { geometry?: THREE.BufferGeometry; material?: THREE.Material | THREE.Material[] }) => {
+        // The ground owns this geometry and the overlay material is shared across maps.
+        if (child.userData.groundShadowOverlay) return;
         if (child.geometry) {
           child.geometry.dispose();
         }

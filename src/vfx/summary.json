@@ -1,0 +1,981 @@
+{
+  "source": "dota 2 beta/game/dota/pak01_dir.vpk",
+  "generatedAt": "2026-11-28T07:47:24.048Z",
+  "totals": {
+    "effects": 21237,
+    "bytes": 55363684,
+    "bytesMB": 52.8,
+    "projectileEffects": 1754,
+    "projectileBytes": 4614398,
+    "projectileBytesMB": 4.4,
+    "assetBytes": 413516353,
+    "assetBytesMB": 394.36,
+    "abilityEffects": 16224,
+    "abilityBytes": 42519356,
+    "abilityBytesMB": 40.55,
+    "abilityAssetBytes": 356200232,
+    "abilityAssetBytesMB": 339.7,
+    "combinedMB": 447.16
+  },
+  "heroes": {
+    "hero_abaddon": {
+      "files": 137,
+      "bytes": 335145,
+      "bytesMB": 0.32,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_alchemist": {
+      "files": 104,
+      "bytes": 247318,
+      "bytesMB": 0.24,
+      "projectiles": 35,
+      "projectileBytes": 84554
+    },
+    "hero_ancient_apparition": {
+      "files": 110,
+      "bytes": 261483,
+      "bytesMB": 0.25,
+      "projectiles": 28,
+      "projectileBytes": 68663
+    },
+    "hero_antimage": {
+      "files": 90,
+      "bytes": 228258,
+      "bytesMB": 0.22,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_antimage_female": {
+      "files": 9,
+      "bytes": 28157,
+      "bytesMB": 0.03,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_arc_warden": {
+      "files": 244,
+      "bytes": 605233,
+      "bytesMB": 0.58,
+      "projectiles": 13,
+      "projectileBytes": 29546
+    },
+    "hero_axe": {
+      "files": 61,
+      "bytes": 149190,
+      "bytesMB": 0.14,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_bane": {
+      "files": 115,
+      "bytes": 268904,
+      "bytesMB": 0.26,
+      "projectiles": 14,
+      "projectileBytes": 30895
+    },
+    "hero_batrider": {
+      "files": 121,
+      "bytes": 322554,
+      "bytesMB": 0.31,
+      "projectiles": 14,
+      "projectileBytes": 33244
+    },
+    "hero_beastmaster": {
+      "files": 88,
+      "bytes": 227550,
+      "bytesMB": 0.22,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_bloodseeker": {
+      "files": 152,
+      "bytes": 398211,
+      "bytesMB": 0.38,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_bounty_hunter": {
+      "files": 101,
+      "bytes": 230619,
+      "bytesMB": 0.22,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_brewmaster": {
+      "files": 428,
+      "bytes": 1147496,
+      "bytesMB": 1.09,
+      "projectiles": 13,
+      "projectileBytes": 52410
+    },
+    "hero_bristleback": {
+      "files": 84,
+      "bytes": 199665,
+      "bytesMB": 0.19,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_broodmother": {
+      "files": 105,
+      "bytes": 274515,
+      "bytesMB": 0.26,
+      "projectiles": 7,
+      "projectileBytes": 13812
+    },
+    "hero_centaur": {
+      "files": 91,
+      "bytes": 208397,
+      "bytesMB": 0.2,
+      "projectiles": 1,
+      "projectileBytes": 2936
+    },
+    "hero_chaos_knight": {
+      "files": 173,
+      "bytes": 500527,
+      "bytesMB": 0.48,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_chen": {
+      "files": 175,
+      "bytes": 486709,
+      "bytesMB": 0.46,
+      "projectiles": 9,
+      "projectileBytes": 19559
+    },
+    "hero_clinkz": {
+      "files": 152,
+      "bytes": 413330,
+      "bytesMB": 0.39,
+      "projectiles": 17,
+      "projectileBytes": 47905
+    },
+    "hero_crystalmaiden": {
+      "files": 135,
+      "bytes": 348014,
+      "bytesMB": 0.33,
+      "projectiles": 12,
+      "projectileBytes": 30443
+    },
+    "hero_crystalmaiden_persona": {
+      "files": 117,
+      "bytes": 406332,
+      "bytesMB": 0.39,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_dark_seer": {
+      "files": 136,
+      "bytes": 356688,
+      "bytesMB": 0.34,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_dark_willow": {
+      "files": 282,
+      "bytes": 691648,
+      "bytesMB": 0.66,
+      "projectiles": 44,
+      "projectileBytes": 107903
+    },
+    "hero_dawnbreaker": {
+      "files": 218,
+      "bytes": 657660,
+      "bytesMB": 0.63,
+      "projectiles": 10,
+      "projectileBytes": 35750
+    },
+    "hero_dazzle": {
+      "files": 128,
+      "bytes": 343800,
+      "bytesMB": 0.33,
+      "projectiles": 8,
+      "projectileBytes": 17456
+    },
+    "hero_death_prophet": {
+      "files": 135,
+      "bytes": 320390,
+      "bytesMB": 0.31,
+      "projectiles": 19,
+      "projectileBytes": 51434
+    },
+    "hero_demonartist": {
+      "files": 282,
+      "bytes": 675784,
+      "bytesMB": 0.64,
+      "projectiles": 17,
+      "projectileBytes": 41011
+    },
+    "hero_disruptor": {
+      "files": 198,
+      "bytes": 515302,
+      "bytesMB": 0.49,
+      "projectiles": 13,
+      "projectileBytes": 28604
+    },
+    "hero_doom_bringer": {
+      "files": 132,
+      "bytes": 382978,
+      "bytesMB": 0.37,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_dragon_knight": {
+      "files": 168,
+      "bytes": 409725,
+      "bytesMB": 0.39,
+      "projectiles": 4,
+      "projectileBytes": 9927
+    },
+    "hero_drow": {
+      "files": 212,
+      "bytes": 535495,
+      "bytesMB": 0.51,
+      "projectiles": 20,
+      "projectileBytes": 47106
+    },
+    "hero_earth_spirit": {
+      "files": 139,
+      "bytes": 313520,
+      "bytesMB": 0.3,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_earthshaker": {
+      "files": 97,
+      "bytes": 238405,
+      "bytesMB": 0.23,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_elder_titan": {
+      "files": 103,
+      "bytes": 252988,
+      "bytesMB": 0.24,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_ember_spirit": {
+      "files": 173,
+      "bytes": 422169,
+      "bytesMB": 0.4,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_enchantress": {
+      "files": 121,
+      "bytes": 314866,
+      "bytesMB": 0.3,
+      "projectiles": 19,
+      "projectileBytes": 52282
+    },
+    "hero_enigma": {
+      "files": 131,
+      "bytes": 320335,
+      "bytesMB": 0.31,
+      "projectiles": 15,
+      "projectileBytes": 32111
+    },
+    "hero_faceless_void": {
+      "files": 95,
+      "bytes": 248245,
+      "bytesMB": 0.24,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_fairy": {
+      "files": 23,
+      "bytes": 53753,
+      "bytesMB": 0.05,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_furion": {
+      "files": 226,
+      "bytes": 597566,
+      "bytesMB": 0.57,
+      "projectiles": 23,
+      "projectileBytes": 55919
+    },
+    "hero_grimstroke": {
+      "files": 301,
+      "bytes": 741908,
+      "bytesMB": 0.71,
+      "projectiles": 18,
+      "projectileBytes": 42549
+    },
+    "hero_gyrocopter": {
+      "files": 132,
+      "bytes": 335704,
+      "bytesMB": 0.32,
+      "projectiles": 10,
+      "projectileBytes": 21718
+    },
+    "hero_hoodwink": {
+      "files": 222,
+      "bytes": 658630,
+      "bytesMB": 0.63,
+      "projectiles": 33,
+      "projectileBytes": 105389
+    },
+    "hero_huskar": {
+      "files": 93,
+      "bytes": 227028,
+      "bytesMB": 0.22,
+      "projectiles": 5,
+      "projectileBytes": 11828
+    },
+    "hero_invoker": {
+      "files": 377,
+      "bytes": 951083,
+      "bytesMB": 0.91,
+      "projectiles": 17,
+      "projectileBytes": 38273
+    },
+    "hero_invoker_kid": {
+      "files": 182,
+      "bytes": 464659,
+      "bytesMB": 0.44,
+      "projectiles": 82,
+      "projectileBytes": 209335
+    },
+    "hero_jakiro": {
+      "files": 190,
+      "bytes": 527100,
+      "bytesMB": 0.5,
+      "projectiles": 56,
+      "projectileBytes": 145257
+    },
+    "hero_juggernaut": {
+      "files": 141,
+      "bytes": 373161,
+      "bytesMB": 0.36,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_keeper_of_the_light": {
+      "files": 262,
+      "bytes": 603751,
+      "bytesMB": 0.58,
+      "projectiles": 13,
+      "projectileBytes": 26941
+    },
+    "hero_kez": {
+      "files": 335,
+      "bytes": 1305606,
+      "bytesMB": 1.25,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_kunkka": {
+      "files": 147,
+      "bytes": 401097,
+      "bytesMB": 0.38,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_largo": {
+      "files": 189,
+      "bytes": 811867,
+      "bytesMB": 0.77,
+      "projectiles": 19,
+      "projectileBytes": 80900
+    },
+    "hero_legion_commander": {
+      "files": 191,
+      "bytes": 489261,
+      "bytesMB": 0.47,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_leoric": {
+      "files": 2,
+      "bytes": 3084,
+      "bytesMB": 0,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_leshrac": {
+      "files": 110,
+      "bytes": 275821,
+      "bytesMB": 0.26,
+      "projectiles": 9,
+      "projectileBytes": 19882
+    },
+    "hero_lich": {
+      "files": 210,
+      "bytes": 549646,
+      "bytesMB": 0.52,
+      "projectiles": 18,
+      "projectileBytes": 43727
+    },
+    "hero_life_stealer": {
+      "files": 122,
+      "bytes": 278910,
+      "bytesMB": 0.27,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_lina": {
+      "files": 158,
+      "bytes": 399387,
+      "bytesMB": 0.38,
+      "projectiles": 20,
+      "projectileBytes": 47651
+    },
+    "hero_lion": {
+      "files": 106,
+      "bytes": 256913,
+      "bytesMB": 0.25,
+      "projectiles": 15,
+      "projectileBytes": 37196
+    },
+    "hero_lone_druid": {
+      "files": 167,
+      "bytes": 409226,
+      "bytesMB": 0.39,
+      "projectiles": 11,
+      "projectileBytes": 24465
+    },
+    "hero_luna": {
+      "files": 116,
+      "bytes": 278304,
+      "bytesMB": 0.27,
+      "projectiles": 15,
+      "projectileBytes": 29281
+    },
+    "hero_lycan": {
+      "files": 105,
+      "bytes": 266191,
+      "bytesMB": 0.25,
+      "projectiles": 2,
+      "projectileBytes": 4616
+    },
+    "hero_magnataur": {
+      "files": 98,
+      "bytes": 255319,
+      "bytesMB": 0.24,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_marci": {
+      "files": 197,
+      "bytes": 586030,
+      "bytesMB": 0.56,
+      "projectiles": 3,
+      "projectileBytes": 10648
+    },
+    "hero_mars": {
+      "files": 143,
+      "bytes": 365154,
+      "bytesMB": 0.35,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_medusa": {
+      "files": 204,
+      "bytes": 505171,
+      "bytesMB": 0.48,
+      "projectiles": 44,
+      "projectileBytes": 122448
+    },
+    "hero_meepo": {
+      "files": 118,
+      "bytes": 289941,
+      "bytesMB": 0.28,
+      "projectiles": 8,
+      "projectileBytes": 17530
+    },
+    "hero_mirana": {
+      "files": 138,
+      "bytes": 360640,
+      "bytesMB": 0.34,
+      "projectiles": 7,
+      "projectileBytes": 15146
+    },
+    "hero_monkey_king": {
+      "files": 251,
+      "bytes": 572060,
+      "bytesMB": 0.55,
+      "projectiles": 1,
+      "projectileBytes": 2214
+    },
+    "hero_morphling": {
+      "files": 145,
+      "bytes": 353026,
+      "bytesMB": 0.34,
+      "projectiles": 10,
+      "projectileBytes": 22196
+    },
+    "hero_muerta": {
+      "files": 309,
+      "bytes": 1072891,
+      "bytesMB": 1.02,
+      "projectiles": 131,
+      "projectileBytes": 477854
+    },
+    "hero_necrolyte": {
+      "files": 140,
+      "bytes": 312116,
+      "bytesMB": 0.3,
+      "projectiles": 19,
+      "projectileBytes": 40686
+    },
+    "hero_nevermore": {
+      "files": 177,
+      "bytes": 428562,
+      "bytesMB": 0.41,
+      "projectiles": 20,
+      "projectileBytes": 43874
+    },
+    "hero_night_stalker": {
+      "files": 66,
+      "bytes": 164847,
+      "bytesMB": 0.16,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_nyx_assassin": {
+      "files": 114,
+      "bytes": 258594,
+      "bytesMB": 0.25,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_obsidian_destroyer": {
+      "files": 128,
+      "bytes": 314857,
+      "bytesMB": 0.3,
+      "projectiles": 9,
+      "projectileBytes": 20510
+    },
+    "hero_ogre_magi": {
+      "files": 146,
+      "bytes": 336658,
+      "bytesMB": 0.32,
+      "projectiles": 22,
+      "projectileBytes": 51505
+    },
+    "hero_omniknight": {
+      "files": 176,
+      "bytes": 488167,
+      "bytesMB": 0.47,
+      "projectiles": 5,
+      "projectileBytes": 15573
+    },
+    "hero_oracle": {
+      "files": 276,
+      "bytes": 637453,
+      "bytesMB": 0.61,
+      "projectiles": 18,
+      "projectileBytes": 38078
+    },
+    "hero_pangolier": {
+      "files": 124,
+      "bytes": 292060,
+      "bytesMB": 0.28,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_phantom_assassin": {
+      "files": 142,
+      "bytes": 370834,
+      "bytesMB": 0.35,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_phantom_assassin_persona": {
+      "files": 120,
+      "bytes": 410875,
+      "bytesMB": 0.39,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_phantom_lancer": {
+      "files": 96,
+      "bytes": 228995,
+      "bytesMB": 0.22,
+      "projectiles": 16,
+      "projectileBytes": 41661
+    },
+    "hero_phoenix": {
+      "files": 216,
+      "bytes": 500317,
+      "bytesMB": 0.48,
+      "projectiles": 11,
+      "projectileBytes": 26210
+    },
+    "hero_primal_beast": {
+      "files": 173,
+      "bytes": 502816,
+      "bytesMB": 0.48,
+      "projectiles": 12,
+      "projectileBytes": 37189
+    },
+    "hero_puck": {
+      "files": 109,
+      "bytes": 267199,
+      "bytesMB": 0.25,
+      "projectiles": 18,
+      "projectileBytes": 43604
+    },
+    "hero_pudge": {
+      "files": 70,
+      "bytes": 161506,
+      "bytesMB": 0.15,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_pudge_cute": {
+      "files": 29,
+      "bytes": 97331,
+      "bytesMB": 0.09,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_pugna": {
+      "files": 128,
+      "bytes": 315575,
+      "bytesMB": 0.3,
+      "projectiles": 12,
+      "projectileBytes": 26335
+    },
+    "hero_queenofpain": {
+      "files": 128,
+      "bytes": 312637,
+      "bytesMB": 0.3,
+      "projectiles": 9,
+      "projectileBytes": 20433
+    },
+    "hero_rattletrap": {
+      "files": 111,
+      "bytes": 311643,
+      "bytesMB": 0.3,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_razor": {
+      "files": 98,
+      "bytes": 220478,
+      "bytesMB": 0.21,
+      "projectiles": 15,
+      "projectileBytes": 33713
+    },
+    "hero_razor_reduced_flash": {
+      "files": 90,
+      "bytes": 201155,
+      "bytesMB": 0.19,
+      "projectiles": 15,
+      "projectileBytes": 33485
+    },
+    "hero_rhasta": {
+      "files": 10,
+      "bytes": 18759,
+      "bytesMB": 0.02,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_riki": {
+      "files": 72,
+      "bytes": 178788,
+      "bytesMB": 0.17,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_ringmaster": {
+      "files": 371,
+      "bytes": 1195783,
+      "bytesMB": 1.14,
+      "projectiles": 45,
+      "projectileBytes": 160340
+    },
+    "hero_rubick": {
+      "files": 430,
+      "bytes": 1062645,
+      "bytesMB": 1.01,
+      "projectiles": 25,
+      "projectileBytes": 55621
+    },
+    "hero_sandking": {
+      "files": 125,
+      "bytes": 342781,
+      "bytesMB": 0.33,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_shadow_demon": {
+      "files": 180,
+      "bytes": 400695,
+      "bytesMB": 0.38,
+      "projectiles": 28,
+      "projectileBytes": 60705
+    },
+    "hero_shadowshaman": {
+      "files": 110,
+      "bytes": 273618,
+      "bytesMB": 0.26,
+      "projectiles": 26,
+      "projectileBytes": 68964
+    },
+    "hero_shredder": {
+      "files": 114,
+      "bytes": 300464,
+      "bytesMB": 0.29,
+      "projectiles": 5,
+      "projectileBytes": 15381
+    },
+    "hero_silencer": {
+      "files": 95,
+      "bytes": 212760,
+      "bytesMB": 0.2,
+      "projectiles": 6,
+      "projectileBytes": 13122
+    },
+    "hero_siren": {
+      "files": 68,
+      "bytes": 156336,
+      "bytesMB": 0.15,
+      "projectiles": 7,
+      "projectileBytes": 13874
+    },
+    "hero_skeletonking": {
+      "files": 163,
+      "bytes": 438362,
+      "bytesMB": 0.42,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_skywrath_mage": {
+      "files": 96,
+      "bytes": 223994,
+      "bytesMB": 0.21,
+      "projectiles": 19,
+      "projectileBytes": 43368
+    },
+    "hero_slardar": {
+      "files": 76,
+      "bytes": 197834,
+      "bytesMB": 0.19,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_slark": {
+      "files": 197,
+      "bytes": 498654,
+      "bytesMB": 0.48,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_snapfire": {
+      "files": 239,
+      "bytes": 636395,
+      "bytesMB": 0.61,
+      "projectiles": 29,
+      "projectileBytes": 78646
+    },
+    "hero_sniper": {
+      "files": 79,
+      "bytes": 191709,
+      "bytesMB": 0.18,
+      "projectiles": 7,
+      "projectileBytes": 15616
+    },
+    "hero_spectre": {
+      "files": 81,
+      "bytes": 202306,
+      "bytesMB": 0.19,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_spirit_breaker": {
+      "files": 102,
+      "bytes": 260915,
+      "bytesMB": 0.25,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_stormspirit": {
+      "files": 122,
+      "bytes": 302984,
+      "bytesMB": 0.29,
+      "projectiles": 12,
+      "projectileBytes": 25727
+    },
+    "hero_sven": {
+      "files": 97,
+      "bytes": 225339,
+      "bytesMB": 0.21,
+      "projectiles": 16,
+      "projectileBytes": 34864
+    },
+    "hero_techies": {
+      "files": 344,
+      "bytes": 1014223,
+      "bytesMB": 0.97,
+      "projectiles": 20,
+      "projectileBytes": 54653
+    },
+    "hero_templar_assassin": {
+      "files": 139,
+      "bytes": 317045,
+      "bytesMB": 0.3,
+      "projectiles": 13,
+      "projectileBytes": 30880
+    },
+    "hero_terrorblade": {
+      "files": 154,
+      "bytes": 381606,
+      "bytesMB": 0.36,
+      "projectiles": 20,
+      "projectileBytes": 49815
+    },
+    "hero_tidehunter": {
+      "files": 203,
+      "bytes": 570578,
+      "bytesMB": 0.54,
+      "projectiles": 22,
+      "projectileBytes": 66593
+    },
+    "hero_tinker": {
+      "files": 207,
+      "bytes": 617609,
+      "bytesMB": 0.59,
+      "projectiles": 21,
+      "projectileBytes": 47752
+    },
+    "hero_tiny": {
+      "files": 109,
+      "bytes": 247987,
+      "bytesMB": 0.24,
+      "projectiles": 14,
+      "projectileBytes": 30224
+    },
+    "hero_treant": {
+      "files": 137,
+      "bytes": 344478,
+      "bytesMB": 0.33,
+      "projectiles": 12,
+      "projectileBytes": 29015
+    },
+    "hero_troll_warlord": {
+      "files": 91,
+      "bytes": 222711,
+      "bytesMB": 0.21,
+      "projectiles": 21,
+      "projectileBytes": 49188
+    },
+    "hero_tusk": {
+      "files": 190,
+      "bytes": 477575,
+      "bytesMB": 0.46,
+      "projectiles": 9,
+      "projectileBytes": 20046
+    },
+    "hero_undying": {
+      "files": 147,
+      "bytes": 338932,
+      "bytesMB": 0.32,
+      "projectiles": 1,
+      "projectileBytes": 2238
+    },
+    "hero_ursa": {
+      "files": 56,
+      "bytes": 119250,
+      "bytesMB": 0.11,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_vengeful": {
+      "files": 111,
+      "bytes": 286970,
+      "bytesMB": 0.27,
+      "projectiles": 11,
+      "projectileBytes": 23897
+    },
+    "hero_venomancer": {
+      "files": 216,
+      "bytes": 660684,
+      "bytesMB": 0.63,
+      "projectiles": 78,
+      "projectileBytes": 261830
+    },
+    "hero_viper": {
+      "files": 122,
+      "bytes": 318750,
+      "bytesMB": 0.3,
+      "projectiles": 6,
+      "projectileBytes": 15022
+    },
+    "hero_visage": {
+      "files": 160,
+      "bytes": 367557,
+      "bytesMB": 0.35,
+      "projectiles": 25,
+      "projectileBytes": 58063
+    },
+    "hero_void_spirit": {
+      "files": 728,
+      "bytes": 1803324,
+      "bytesMB": 1.72,
+      "projectiles": 22,
+      "projectileBytes": 48884
+    },
+    "hero_warlock": {
+      "files": 212,
+      "bytes": 512250,
+      "bytesMB": 0.49,
+      "projectiles": 11,
+      "projectileBytes": 24183
+    },
+    "hero_weaver": {
+      "files": 58,
+      "bytes": 171939,
+      "bytesMB": 0.16,
+      "projectiles": 11,
+      "projectileBytes": 26386
+    },
+    "hero_windrunner": {
+      "files": 224,
+      "bytes": 589478,
+      "bytesMB": 0.56,
+      "projectiles": 15,
+      "projectileBytes": 33025
+    },
+    "hero_winter_wyvern": {
+      "files": 189,
+      "bytes": 434625,
+      "bytesMB": 0.41,
+      "projectiles": 14,
+      "projectileBytes": 31413
+    },
+    "hero_wisp": {
+      "files": 113,
+      "bytes": 242996,
+      "bytesMB": 0.23,
+      "projectiles": 17,
+      "projectileBytes": 36456
+    },
+    "hero_witchdoctor": {
+      "files": 176,
+      "bytes": 442751,
+      "bytesMB": 0.42,
+      "projectiles": 33,
+      "projectileBytes": 94261
+    },
+    "hero_zeus": {
+      "files": 72,
+      "bytes": 167732,
+      "bytesMB": 0.16,
+      "projectiles": 0,
+      "projectileBytes": 0
+    },
+    "hero_zuus": {
+      "files": 143,
+      "bytes": 349345,
+      "bytesMB": 0.33,
+      "projectiles": 30,
+      "projectileBytes": 70976
+    }
+  }
+}

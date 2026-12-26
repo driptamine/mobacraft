@@ -1,6 +1,7 @@
 import { clampStepToRoute } from '../../pathfinding/astar-integrated.js';
 import { getRideInfo } from '../render/camera-fps.js';
 import { _groundAt } from './terrain.js';
+import { currentBounds } from '../core/scene.js';
 
 // Soft body collision for soldiers locked in melee.
 //
@@ -26,7 +27,12 @@ interface MeleeBody {
   x: number;
   z: number;
   flyAlt: number;
+  siegeRadius: number;
+  squad: any;
 }
+
+// Rounded up from the horizontal footprint of each siege model.
+const siegeRadius = (type: string) => type === 'radiant_siege_creep' ? 3.9 : type === 'dire_siege_creep' ? 3.3 : 0;
 
 function _canCollide(soldier: any): boolean {
   if (!soldier || soldier.hp <= 0) {
@@ -47,15 +53,18 @@ function _isFighting(soldier: any): boolean {
     && (!!soldier.meleeEngaged || soldier.meleeTargetId != null);
 }
 
-/** Push overlapping melee fighters apart. Returns how many bodies moved. */
+/** Separate melee fighters and overlapping siege carts. Returns how many bodies moved. */
 export function resolveMeleeBodyCollision(world: any): number {
   const riddenId = getRideInfo()?.soldierId ?? null;
+  const local = typeof window === 'undefined' || !window._multiplayerMode;
   const roots = new Map<number, any>();
   const participantIds = new Set<number>();
+  const meleeIds = new Set<number>();
 
   for (const id of world.query('soldier', 'mesh')) {
     const soldier = world.get(id, 'soldier');
-    if (!_isFighting(soldier)) {
+    const fighting = _isFighting(soldier);
+    if (!fighting && !(local && _canCollide(soldier) && siegeRadius(soldier.unitType))) {
       continue;
     }
     const root = world.get(id, 'mesh')?.root;
@@ -64,16 +73,19 @@ export function resolveMeleeBodyCollision(world: any): number {
     }
     roots.set(id, root);
     participantIds.add(id);
+    if (!fighting) continue;
+    meleeIds.add(id);
     // The opponent is part of the same clash even when he is not issuing a
     // melee order himself (for example a squad that just got charged, or a
     // ranged unit backing away while it is being chased).
     const targetId = soldier.meleeTargetId;
-    if (targetId != null && !roots.has(targetId)) {
+    if (targetId != null) {
       const target = world.get(targetId, 'soldier');
       const targetRoot = world.get(targetId, 'mesh')?.root;
       if (targetRoot && _canCollide(target)) {
         roots.set(targetId, targetRoot);
         participantIds.add(targetId);
+        meleeIds.add(targetId);
       }
     }
   }
@@ -94,15 +106,16 @@ export function resolveMeleeBodyCollision(world: any): number {
       x: root.position.x,
       z: root.position.z,
       flyAlt: soldier?.flyAlt || 0,
+      siegeRadius: local ? siegeRadius(soldier?.unitType) : 0,
+      squad: world.get(soldier?.squadId, 'squad'),
     });
   }
   if (bodies.length < 2) {
     return 0;
   }
 
-  const minDistance = MELEE_BODY_DIAMETER;
-  const minDistanceSq = minDistance * minDistance;
   let moved = 0;
+  const bounds = currentBounds();
 
   // A few relaxed iterations: one pass can push A out of B and B into C in
   // a crowded pile, so the last pair would still overlap slightly.
@@ -111,10 +124,13 @@ export function resolveMeleeBodyCollision(world: any): number {
       const a = bodies[i];
       for (let j = i + 1; j < bodies.length; j += 1) {
         const b = bodies[j];
+        const siegePair = a.siegeRadius > 0 && b.siegeRadius > 0;
+        if (!siegePair && !(meleeIds.has(a.id) && meleeIds.has(b.id))) continue;
+        const minDistance = siegePair ? a.siegeRadius + b.siegeRadius : MELEE_BODY_DIAMETER;
         let dx = b.x - a.x;
         let dz = b.z - a.z;
         const distanceSq = dx * dx + dz * dz;
-        if (distanceSq >= minDistanceSq) {
+        if (distanceSq >= minDistance * minDistance) {
           continue;
         }
         let distance = Math.sqrt(distanceSq);
@@ -130,10 +146,20 @@ export function resolveMeleeBodyCollision(world: any): number {
           dz /= distance;
         }
         const push = (minDistance - distance) * 0.5;
-        a.x -= dx * push;
-        a.z -= dz * push;
-        b.x += dx * push;
-        b.z += dz * push;
+        if (siegePair) {
+          for (const [body, amount] of [[a, -push], [b, push]] as const) {
+            const x = Math.max(-bounds, Math.min(bounds, body.x + dx * amount));
+            const z = Math.max(-bounds, Math.min(bounds, body.z + dz * amount));
+            const [stepX, stepZ] = clampStepToRoute({}, body.x, body.z, x - body.x, z - body.z);
+            body.x += stepX;
+            body.z += stepZ;
+          }
+        } else {
+          a.x -= dx * push;
+          a.z -= dz * push;
+          b.x += dx * push;
+          b.z += dz * push;
+        }
       }
     }
   }
@@ -146,6 +172,10 @@ export function resolveMeleeBodyCollision(world: any): number {
     const step = clampStepToRoute({}, position.x, position.z, body.x - position.x, body.z - position.z);
     position.x += step[0];
     position.z += step[1];
+    if (body.siegeRadius && body.squad) {
+      body.squad.position.x += step[0];
+      body.squad.position.z += step[1];
+    }
     // Keep pushed fighters on the ground on sloped maps; systemSquad already
     // ran this frame's terrain snapshot.
     position.y = _groundAt(position.x, position.z) + body.flyAlt;

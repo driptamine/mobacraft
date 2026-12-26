@@ -8,10 +8,12 @@ export interface VpcfProjectile {
   vpcf: string;
   model?: string;
   texture?: string;
+  head?: string;
   trail?: string;
   impact?: string;
   launch?: string;
   flare?: string;
+  smokeTint?: number;
   /** Draw only VPCF sprites; skip the procedural head/trail geometry. */
   spriteOnly?: boolean;
   color: number;
@@ -35,6 +37,33 @@ export const VPCF_PROJECTILES: Readonly<Record<string, VpcfProjectile>> = {
     launch: 'lich_smoke', flare: 'lich_flare', spriteOnly: true,
     color: 0x70e1f9, shape: 'tracer', speed: 34,
   },
+  batrider: {
+    vpcf: 'particles/units/heroes/hero_batrider/batrider_base_attack.vpcf_c',
+    // Sparks trail core with fire_particle and smoke3 child emitters.
+    texture: 'sparks', head: 'sparks', trail: 'batrider_fire', launch: 'batrider_smoke',
+    impact: 'batrider_fire', smokeTint: 0xff5a1e, spriteOnly: true,
+    color: 0xff3a05, shape: 'tracer', speed: 38,
+  },
+  disruptor: {
+    vpcf: 'particles/units/heroes/hero_disruptor/disruptor_base_attack.vpcf_c',
+    // Sparks core plus electrical_arc, glow and spark child emitters.
+    texture: 'sparks', head: 'sparks', trail: 'disruptor_arc',
+    impact: 'disruptor_glow', flare: 'disruptor_glow', spriteOnly: true,
+    color: 0x33d6ff, shape: 'tracer', speed: 42,
+  },
+  luna: {
+    vpcf: 'particles/units/heroes/hero_luna/luna_base_attack.vpcf_c',
+    // C_OP_RenderModels child: the glaive itself, with a beam_hotwhite trail.
+    model: 'luna_weapon', trail: 'luna_trail', impact: 'luna_impact',
+    color: 0x8bb7ff, shape: 'tracer', speed: 44,
+  },
+  rubick: {
+    vpcf: 'particles/units/heroes/hero_rubick/rubick_base_attack.vpcf_c',
+    // Green fluid_hit projectile with beam_arc/beam_smoke ropes.
+    texture: 'rubick_beam', head: 'rubick_fluid', trail: 'rubick_smoke',
+    impact: 'lich_fleck', spriteOnly: true,
+    color: 0x4dff45, shape: 'tracer', speed: 36,
+  },
 };
 
 export function vpcfProjectile(key: string | null | undefined): VpcfProjectile | undefined {
@@ -49,10 +78,12 @@ export function vpcfShot(key: string): Omit<ShotStyle, 'color'> | undefined {
     speed: projectile.speed,
     particle: projectile.texture,
     model: projectile.model,
+    head: projectile.head,
     trail: projectile.trail,
     impact: projectile.impact,
     launch: projectile.launch,
     flare: projectile.flare,
+    smokeTint: projectile.smokeTint,
     spriteOnly: projectile.spriteOnly,
   };
 }

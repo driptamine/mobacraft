@@ -1,4 +1,9 @@
 import { MELEE_RANGE } from '../entities/soldier-aim.js';
+import { heroNames } from '../../stats/races/heroes.js';
+
+export function heroRequiresAttackOrder(world: any, squadId: number, squad: any): boolean {
+  return squad.manualHeroCombat ?? (heroNames.has(squad.unitType) && !world.has(squadId, 'computer'));
+}
 
 export function playerMeleeRequiresOrder(world: any, squadId: number, squad: any, mode: string, playerTeam: string): boolean {
   return mode === 'melee' && squad.team === playerTeam
@@ -29,7 +34,8 @@ export function updateMeleeEngagements(world: any, squadIds: number[], defaultMo
     const retreating = !!squad.moveOrder && !squad.attackMove;
     const mode = squad.attackMode || defaultMode;
     const preferredSquad = world.get(squad.forcedSoldierId, 'soldier')?.squadId ?? squad.forcedTarget ?? null;
-    const manual = playerMeleeRequiresOrder(world, squadId, squad, mode, playerTeam);
+    const manual = heroRequiresAttackOrder(world, squadId, squad)
+      || playerMeleeRequiresOrder(world, squadId, squad, mode, playerTeam);
     const mayEngage = !manual || world.has(preferredSquad, 'squad') || (!!squad.moveOrder && squad.attackMove);
     for (const id of squad.soldiers || []) {
       if (id == null) continue;

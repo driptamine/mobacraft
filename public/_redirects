@@ -1,3 +1,5 @@
 /server/*  /index.html  200
 /balance  /index.html  200
 /balance/  /index.html  200
+/editor   /index.html  200
+/editor/  /index.html  200

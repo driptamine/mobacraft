@@ -207,6 +207,22 @@ describe('mutual melee combat', () => {
   });
 });
 
+it('a player hero waits for an attack order even when an enemy starts melee', () => {
+  const { world, blue, red, tick } = battle(1, 1);
+  const hero = world.get(blue.soldiers.find(id => id != null), 'soldier');
+  const enemy = world.get(red.soldiers.find(id => id != null), 'soldier');
+  Object.assign(blue, { unitType: 'juggernaut', forcedTarget: null, attackMove: false, moveOrder: null });
+  red.attackMode = 'melee';
+  tick();
+  assert.equal(hero.meleeTargetId, null);
+  assert.equal(hero.meleeEngaged, false);
+  assert.equal(enemy.hp, 10000);
+  blue.forcedTarget = enemy.squadId;
+  tick();
+  assert.equal(hero.meleeEngaged, true);
+  assert.ok(enemy.hp < 10000);
+});
+
 it('Guardsmen in melee mode approach at normal running speed even when far from their slot', () => {
   const { world, blue, tick } = battle(1, 1);
   const id = blue.soldiers.find((id) => id != null);

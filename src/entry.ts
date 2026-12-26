@@ -7,6 +7,10 @@ if (/^\/balance\/?$/.test(location.pathname)) {
   document.title = 'Projectiles · MOBACRAFT';
   document.body.replaceChildren();
   void import('./ui/hero-shot-preview.js').then(module => module.mountHeroShotPreview());
+} else if (/^\/editor\/?$/.test(location.pathname)) {
+  document.title = 'Редактор героев · MOBACRAFT';
+  document.body.replaceChildren();
+  void import('./ui/hero-editor.js').then(module => module.mountHeroEditor());
 } else {
   // The menu shell paints first; the HUD and the heavy game graph (models,
   // netcode, map layouts) stream in only after its DOM exists, so the HUD

@@ -1,10 +1,16 @@
 const MODEL_BASE: string = (import.meta.env.VITE_MODEL_BASE || '').replace(/\/+$/, '');
 
+function localPreview(): boolean {
+  const host = typeof window === 'undefined' ? '' : window.location?.hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+}
+
 export function modelUrl(path: string): string {
-  if (!path) {
+  if (!path || /^(https?:|data:|blob:)/i.test(path)) {
     return path;
   }
-  if (MODEL_BASE) {
+  if (localPreview()) return '/' + path.replace(/^\/+/, '');
+  if (MODEL_BASE && !path.startsWith('/mint-models/')) {
     const clean = String(path).replace(/^\/+/, '');
     return `${MODEL_BASE}/${clean}`;
   }
@@ -27,6 +33,7 @@ export function mapUrl(path: string): string {
   if (/^(https?:|data:|blob:)/.test(path)) {
     return path;
   }
+  if (localPreview()) return '/' + path.replace(/^\/+/, '');
   if (MAP_BASE) {
     const clean = String(path).replace(/^\/+/, '');
     return `${MAP_BASE}/${clean}`;
@@ -46,5 +53,6 @@ export function assetUrl(path: string | null): string | null {
   if (/^(https?:|data:|blob:)/.test(path) || path.startsWith('/') || !ASSET_BASE) {
     return path;
   }
+  if (localPreview()) return '/' + path;
   return `${ASSET_BASE}/${path.replace(/^\/+/, '')}`;
 }

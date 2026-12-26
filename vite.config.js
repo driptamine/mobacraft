@@ -5,6 +5,39 @@ import react from '@vitejs/plugin-react';
 import wyw from '@wyw-in-js/vite';
 import { excludeModels, syncRuntimeAssets } from './scripts/sync-runtime-assets.mjs';
 
+const previewTypes = {
+  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+};
+
+function serveLocalPreviewAssets(server) {
+  const root = server.config.root;
+  server.middlewares.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch {
+      return next();
+    }
+    if (!/^\/(assets|batches|maps|models)\//.test(pathname)) return next();
+    const relative = pathname.slice(1);
+    const file = path.resolve(root, relative);
+    if (path.relative(root, file).startsWith('..')) return next();
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (!stat?.isFile()) return next();
+    res.setHeader('Content-Type', previewTypes[path.extname(file).toLowerCase()] || 'application/octet-stream');
+    res.setHeader('Content-Length', stat.size);
+    res.setHeader('Cache-Control', 'no-cache');
+    if (req.method === 'HEAD') return res.end();
+    const stream = fs.createReadStream(file);
+    stream.on('error', error => res.destroy(error));
+    res.on('close', () => stream.destroy());
+    stream.pipe(res);
+  });
+}
+
 function wikiInputs() {
   const entries = { main: 'index.html' };
   // 500+ wiki pages make the build crawl: skip them unless BUILD_WIKI=1.
@@ -61,7 +94,11 @@ export default defineConfig(({ mode }) => {
         // copied into dist/. Models (~0.9 GB of .glb) stay behind
         // GRIM_SYNC_MODELS=1, or sync manually via `npm run sync-assets`.
         name: 'sync-runtime-assets',
+        configurePreviewServer: serveLocalPreviewAssets,
         closeBundle() {
+          const hero = 'mint-models/batch-01/rigged/anime-demon-lord-character-rigged.glb';
+          fs.mkdirSync(path.dirname(path.join('dist', hero)), { recursive: true });
+          fs.copyFileSync(hero, path.join('dist', hero));
           const roots = [];
           const syncModels = env.GRIM_SYNC_MODELS === '1' || process.env.GRIM_SYNC_MODELS === '1';
           if (syncModels) {

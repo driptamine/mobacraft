@@ -18,6 +18,7 @@ const flight: Record<ShotShape, { rise: number; spread: number; spin: number }> 
   tracer: { rise: 0, spread: .03, spin: 0 },
   orb: { rise: .045, spread: .29, spin: 7 },
   wave: { rise: .009, spread: .48, spin: 0 },
+  'gas-flame': { rise: .018, spread: .28, spin: 0 },
 };
 
 const shotJoints: Record<string, string> = {
@@ -26,6 +27,7 @@ const shotJoints: Record<string, string> = {
   antimage: 'wrist_R', bristleback: 'wrist_R', dazzle: 'rtStaff_1', earthshaker: 'wrist_R', kunkka: 'wrist_R',
   phantom_assassin: 'wrist_R', queenofpain: 'wrist_R', sniper: 'WeaponRoot_0', storm_spirit: 'wrist_R',
   vengeful: 'wrist_R', witchdoctor: 'staff_1',
+  anime_demon_lord: 'handL',
 };
 
 export function heroShotOrigin(actor: THREE.Object3D | undefined, unitType: string, fallback: THREE.Vector3): THREE.Vector3 {
@@ -45,9 +47,46 @@ function piece(root: THREE.Group, geometry: THREE.BufferGeometry, color: THREE.C
   return mesh;
 }
 
+let flameTexture: THREE.DataTexture | undefined;
+
+function flameCloud(color: THREE.ColorRepresentation, additive = true) {
+  if (!flameTexture) {
+    const size = 64;
+    const pixels = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = (x + .5) / size * 2 - 1, v = (y + .5) / size * 2 - 1;
+        const radius = Math.hypot(u, v);
+        const turbulence = .72 + .16 * Math.sin(16 * u + 6 * v) + .12 * Math.cos(19 * v - 9 * u);
+        const i = (y * size + x) * 4;
+        pixels.set([255, 255, 255, Math.round(255 * Math.max(0, 1 - radius) ** 1.5 * turbulence)], i);
+      }
+    }
+    flameTexture = new THREE.DataTexture(pixels, size, size);
+    flameTexture.magFilter = THREE.LinearFilter;
+    flameTexture.minFilter = THREE.LinearFilter;
+    flameTexture.userData.shared = true;
+    flameTexture.needsUpdate = true;
+  }
+  const cloud = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: flameTexture, color, transparent: true, depthWrite: false, toneMapped: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  }));
+  cloud.raycast = () => {};
+  return cloud;
+}
+
 function projectileHead(style: ShotStyle) {
   const head = new THREE.Group(), { shape, color } = style;
   const highlight = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .63);
+  if (shape === 'gas-flame') {
+    const glow = flameCloud(color);
+    glow.scale.set(1.42, 1.42, 1);
+    const core = flameCloud(0xcaff88);
+    core.scale.setScalar(.78);
+    head.add(glow, core);
+    return head;
+  }
   // VPCF projectiles keep their exported model or sprite and the particle
   // trail behind it; everything else keeps the sprite/geometry path from
   // earlier batches.
@@ -168,9 +207,10 @@ export function createHeroProjectile(from: THREE.Vector3, aim: THREE.Vector3, st
   head.name = 'projectile-head';
   const profile = flight[style.shape];
   const tether = style.shape === 'tether';
+  const gasFlame = style.shape === 'gas-flame';
   // VPCF shots carry their own trail sprite; only procedural shots get the
   // instanced geometry trail.
-  const trail = style.model || style.spriteOnly ? null : (tether
+  const trail = style.model || style.spriteOnly || gasFlame ? null : (tether
     ? instances(new THREE.TorusGeometry(.11, .028, 5, 8), style.color, .88, 44)
     : instances(new THREE.OctahedronGeometry(1), style.color, .72, 24));
   if (trail) {
@@ -178,13 +218,21 @@ export function createHeroProjectile(from: THREE.Vector3, aim: THREE.Vector3, st
     root.add(trail);
   }
   root.add(head);
+  const smoke = gasFlame ? Array.from({ length: 10 }, (_, i) => {
+    const cloud = flameCloud(i % 3 === 0 ? 0x32632f : style.color, i % 3 !== 0);
+    cloud.visible = false;
+    root.add(cloud);
+    return cloud;
+  }) : [];
   const spawn = visualFrom.clone(), position = from.clone(), end = aim.clone();
   const direction = new THREE.Vector3().subVectors(aim, spawn).normalize();
   const comet = style.spriteOnly ? createVpcfComet({
     ribbon: style.particle,
+    head: style.head,
     flare: style.flare,
     fleck: style.trail,
     smoke: style.launch,
+    smokeTint: style.smokeTint,
     color: style.color,
     camera,
   }) : null;
@@ -200,9 +248,8 @@ export function createHeroProjectile(from: THREE.Vector3, aim: THREE.Vector3, st
   const height = Math.min(3.2, initialDistance * profile.rise);
   const velocity = new THREE.Vector3(), visual = spawn.clone(), last = spawn.clone();
   const instance = new THREE.Object3D();
-  const samples = trail
-    ? Array.from({ length: trail.instanceMatrix.count }, () => ({ at: new THREE.Vector3(), born: 0 }))
-    : [];
+  const samples = Array.from({ length: trail?.instanceMatrix.count ?? smoke.length },
+    () => ({ at: new THREE.Vector3(), born: -Infinity }));
   let age = 0, sampleTime = 0, cursor = 0, count = 0, travelled = 0;
   head.position.copy(spawn);
   head.lookAt(aim);
@@ -227,6 +274,28 @@ export function createHeroProjectile(from: THREE.Vector3, aim: THREE.Vector3, st
       launch.sprite.scale.setScalar(.6 + .9 * t);
       launch.sprite.material.opacity = .38 * (1 - t);
       launch.sprite.visible = t < 1;
+    }
+
+    if (gasFlame) {
+      while (sampleTime + .024 <= age) {
+        sampleTime += .024;
+        const sample = samples[cursor];
+        sample.at.lerpVectors(last, visual, THREE.MathUtils.clamp(1 - (age - sampleTime) / dt, 0, 1));
+        sample.born = sampleTime;
+        cursor = (cursor + 1) % samples.length;
+      }
+      smoke.forEach((cloud, i) => {
+        const sample = samples[i], elapsed = age - sample.born;
+        cloud.visible = elapsed < .24;
+        if (!cloud.visible) return;
+        cloud.position.copy(sample.at);
+        cloud.position.x += Math.cos(i * 2.4) * elapsed * 1.4;
+        cloud.position.y += elapsed * 1.35;
+        cloud.position.z += Math.sin(i * 2.4) * elapsed * 1.4;
+        cloud.material.rotation = i * 2.4 + elapsed * 4;
+        cloud.material.opacity = .74 * (1 - elapsed / .24);
+        cloud.scale.setScalar(.65 + elapsed * 3.8);
+      });
     }
 
     if (trail) {
@@ -280,6 +349,21 @@ export function createHeroShotImpact(at: THREE.Vector3, style: ShotStyle) {
   const root = new THREE.Group();
   root.name = 'hero-shot-impact';
   root.position.copy(at);
+  if (style.shape === 'gas-flame') {
+    const clouds = Array.from({ length: 5 }, (_, i) => {
+      const cloud = flameCloud(i % 2 ? 0x32632f : style.color, i % 2 === 0);
+      cloud.scale.setScalar(.65);
+      root.add(cloud);
+      return cloud;
+    });
+    return { root, duration: .36, advance(progress: number) {
+      clouds.forEach((cloud, i) => {
+        cloud.position.set(Math.cos(i * 2.4) * progress, progress * .8, Math.sin(i * 2.4) * progress);
+        cloud.scale.setScalar(.65 + progress * 1.6);
+        cloud.material.opacity = .85 * (1 - progress);
+      });
+    } };
+  }
   // VPCF impact emitter: sprite only, no procedural flash/sparks.
   if (style.impact) {
     const texture = vpcfTexture(style.impact);

@@ -1,7 +1,7 @@
 import { batch1Kits } from './batch1-kits.js';
 import { batch3Kits } from './batch3-kits.js';
 
-export type ShotShape = 'arrow' | 'ember' | 'sigil' | 'crystal' | 'crescent' | 'weight' | 'tether' | 'shard' | 'tracer' | 'orb' | 'wave';
+export type ShotShape = 'arrow' | 'ember' | 'sigil' | 'crystal' | 'crescent' | 'weight' | 'tether' | 'shard' | 'tracer' | 'orb' | 'wave' | 'gas-flame';
 // `particle` names a sprite frame decoded from a Dota VPCF particle; `model`
 // names a GLB exported from a VPCF C_OP_RenderModels projectile. `spriteOnly`
 // draws the particle sprite without procedural head/trail geometry; shots
@@ -12,10 +12,12 @@ export interface ShotStyle {
   speed: number;
   particle?: string;
   model?: string;
+  head?: string;
   trail?: string;
   impact?: string;
   launch?: string;
   flare?: string;
+  smokeTint?: number;
   spriteOnly?: boolean;
 }
 
@@ -37,10 +39,12 @@ interface AbilityOptions {
   shotSpeed?: number;
   particle?: string;
   model?: string;
+  head?: string;
   trail?: string;
   impact?: string;
   launch?: string;
   flare?: string;
+  smokeTint?: number;
   spriteOnly?: boolean;
   dash?: number;
 }
@@ -64,6 +68,7 @@ export interface HeroKit {
 const kits: Readonly<Record<string, HeroKit>> = {
   ...batch1Kits,
   ...batch3Kits,
+  anime_demon_lord: { name: 'Anime Demon Lord', color: 0x65ff36, primary: { shape: 'gas-flame', speed: 34 }, castClip: 'cast', abilities: [] },
   antimage: { name: 'Anti-Mage', color: 0xaf83ff, castClip: 'cast_mana_void', abilities: [
     { name: 'Phase Shard', icon: '◇', description: 'Hurl a split crystal that briefly slows its target.', mode: 'enemy', cooldown: 9, range: 21, damage: 95, slow: .25, duration: 2, shot: 'shard', shotSpeed: 38 },
   ] },
@@ -104,10 +109,12 @@ export function abilityShotStyle(ability: HeroAbility, color: number): ShotStyle
     speed: ability.shotSpeed ?? (ability.mode === 'line' ? 28 : 35),
     particle: ability.particle,
     model: ability.model,
+    head: ability.head,
     trail: ability.trail,
     impact: ability.impact,
     launch: ability.launch,
     flare: ability.flare,
+    smokeTint: ability.smokeTint,
     spriteOnly: ability.spriteOnly,
   };
 }

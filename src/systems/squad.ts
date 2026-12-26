@@ -22,7 +22,7 @@ import {
 import { FACTIONS } from '../factions.js';
 import { DEFAULT_ARMOR_CLASS, damagePerShot, getWeapon, type ArmorClass } from '../combat/stats.js';
 import { isKasrkinHellgun, kasrkinFireRate } from '../combat/fire-rate.js';
-import { playerMeleeRequiresOrder, updateMeleeEngagements } from '../combat/melee-engagements.js';
+import { heroRequiresAttackOrder, playerMeleeRequiresOrder, updateMeleeEngagements } from '../combat/melee-engagements.js';
 import { triggerMeleeHitReaction } from '../combat/melee-hit-reaction.js';
 import { updateHUD } from '../core/hud.js';
 import { updateHpBar } from '../meshes.js';
@@ -276,7 +276,8 @@ export function systemSquad(world: any, deltaTime: number) {
     }
     let moving = false;
     let enemy: any;
-    const mayAcquireTarget = !playerMeleeRequiresOrder(world, squadEntityId, squadComponent, squadAttackMode, PLAYER)
+    const mayAcquireTarget = !heroRequiresAttackOrder(world, squadEntityId, squadComponent)
+      && !playerMeleeRequiresOrder(world, squadEntityId, squadComponent, squadAttackMode, PLAYER)
       || (!!squadComponent.moveOrder && squadComponent.attackMove && !squadComponent.stopped);
     if (squadComponent.forcedSoldierId && world.has(squadComponent.forcedSoldierId, 'soldier')) {
       const enemyMeshComponent = world.get(squadComponent.forcedSoldierId, 'mesh');

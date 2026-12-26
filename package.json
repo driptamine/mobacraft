@@ -13,6 +13,7 @@
     "heroes:icons": "node scripts/fetch-hero-icons.mjs",
     "particles:read": "node scripts/read-dota-particles.mjs",
     "particles:batch3": "node scripts/build-batch3-particles.mjs",
+    "vfx:build": "node scripts/build-hero-vfx-index.mjs",
     "creeps:build": "node scripts/build-melee-creeps.mjs",
     "maps:build-dota-surface": "node scripts/build-dota-surface.mjs",
     "models:r2:sync": "bash scripts/upload-models-r2.sh",

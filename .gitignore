@@ -67,3 +67,6 @@ tmp/
 *.tmp
 *.temp
 out.tiff
+scripts/__pycache__/
+/src/vfx/assets/
+/unused/in

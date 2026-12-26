@@ -1,0 +1,244 @@
+{
+  "hero": "lich",
+  "ability": "base_attack",
+  "description": "Lich's frost projectile attack with trail, launch puff, and impact explosion",
+  "projectile": {
+    "name": "lich_base_attack",
+    "vpcf": "particles/units/heroes/hero_lich/lich_base_attack.vpcf",
+    "maxParticles": 16,
+    "behavior": "single frost bolt with trail that spawns impact on hit",
+    "renderers": [
+      {
+        "type": "C_OP_RenderTrails",
+        "texture": "materials/particle/sparks/sparks.vtex",
+        "color": [27, 102, 155, 255],
+        "length": 72,
+        "radiusScale": 0.5,
+        "overbrightFactor": 6.0
+      }
+    ],
+    "operators": [
+      { "type": "C_OP_BasicMovement" },
+      { "type": "C_OP_MaxVelocity", "maxVelocity": 600, "controlPoint": 2 },
+      { "type": "C_OP_SetChildControlPoints", "firstControlPoint": 3, "setOrientation": true },
+      { "type": "C_OP_InterpolateRadius", "startScale": 0.2, "endTime": 2.0 },
+      { "type": "C_OP_Orient2DRelToCP", "rotOffset": 180, "controlPoint": 1 },
+      { "type": "C_OP_EndCapTimedDecay", "decayTime": 0.75 },
+      { "type": "C_OP_LerpEndCapScalar", "output": 0.0, "lerpTime": 0.1 }
+    ],
+    "initializers": [
+      { "type": "C_INIT_CreateWithinSphere" },
+      { "type": "C_INIT_InitFloat", "field": 1, "value": 0.1 },
+      { "type": "C_INIT_InitFloat", "field": 10, "value": 0.1 }
+    ],
+    "emitters": [
+      { "type": "C_OP_InstantaneousEmitter", "count": 1 }
+    ],
+    "forceGenerators": [
+      { "type": "C_OP_AttractToControlPoint", "controlPoint": 1, "force": 1000000, "falloff": 0 }
+    ],
+    "children": [
+      {
+        "name": "trail",
+        "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_trail.vpcf",
+        "description": "Continuous frost particles along projectile path"
+      },
+      {
+        "name": "launch",
+        "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_launch.vpcf",
+        "description": "Muzzle flash / frost puff at caster"
+      },
+      {
+        "name": "explosion",
+        "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_explosion.vpcf",
+        "isEndCap": true,
+        "description": "Impact burst on target"
+      }
+    ]
+  },
+  "trail": {
+    "name": "lich_base_attack_trail",
+    "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_trail.vpcf",
+    "maxParticles": 256,
+    "renderers": [
+      {
+        "type": "C_OP_RenderSprites",
+        "texture": "materials/particle/impact/fleks3.vtex",
+        "blendMode": "ADD",
+        "overbrightFactor": 15.0,
+        "sizeRange": [0.00075, 0.0025],
+        "animationRate": 1.0
+      }
+    ],
+    "operators": [
+      { "type": "C_OP_BasicMovement", "drag": 0.05 },
+      { "type": "C_OP_InterpolateRadius", "bias": 0.25, "endScale": 0.5 },
+      { "type": "C_OP_Decay" },
+      { "type": "C_OP_FadeOutSimple" },
+      { "type": "C_OP_FadeInSimple", "fadeInTime": 0.1 },
+      { "type": "C_OP_OscillateVector", "freqMin": [0.5,0.5,0.5], "freqMax": [3,3,3], "rateMin": [-4,-4,-4], "rateMax": [4,4,4] }
+    ],
+    "initializers": [
+      { "type": "C_INIT_InitFloat", "field": 1, "randomMin": 0.1, "randomMax": 0.4 },
+      { "type": "C_INIT_InitFloat", "field": 0, "value": 0.2 },
+      { "type": "C_INIT_CreateWithinSphere", "controlPoint": 3 },
+      { "type": "C_INIT_RandomColor", "colorMin": [12,109,255,255], "colorMax": [74,189,255,255] },
+      { "type": "C_INIT_RandomSequence", "max": 63 },
+      { "type": "C_INIT_RandomColor", "field": 22, "colorMin": [50,84,183,255], "colorMax": [150,236,255,255] },
+      { "type": "C_INIT_PositionOffset", "offset": [0,0,1], "proportional": true },
+      { "type": "C_INIT_InitialVelocityNoise", "noiseScale": 3, "outputMin": [-32,-32,-32], "outputMax": [32,32,32], "noiseScaleLoc": 5 },
+      { "type": "C_INIT_InheritVelocity", "controlPoint": 3, "scale": 0.1 }
+    ],
+    "emitters": [
+      { "type": "C_OP_ContinuousEmitter" }
+    ],
+    "children": [
+      { "name": "trail_c", "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_trail_c.vpcf" },
+      { "name": "trail_b", "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_trail_b.vpcf" }
+    ]
+  },
+  "launch": {
+    "name": "lich_base_attack_launch",
+    "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_launch.vpcf",
+    "maxParticles": 256,
+    "renderers": [
+      {
+        "type": "C_OP_RenderSprites",
+        "textures": [
+          { "path": "materials/particle/smoke3/smoke3b.vtex", "channels": "MIX_A", "zoomScale": 4.0, "uvRotation": 0.1 },
+          { "path": "materials/particle/smoke3/smoke3b.vtex", "channels": "MIX_RGB" }
+        ],
+        "startFadeSize": 1.0,
+        "endFadeSize": 1.4,
+        "animationRate": 1.0
+      }
+    ],
+    "operators": [
+      { "type": "C_OP_BasicMovement", "gravity": [0,0,-40], "drag": 0.05 },
+      { "type": "C_OP_InterpolateRadius", "endScale": 4.0, "bias": 0.75 },
+      { "type": "C_OP_Decay" },
+      { "type": "C_OP_FadeOutSimple" },
+      { "type": "C_OP_FadeInSimple", "fadeInTime": 0.1 }
+    ],
+    "initializers": [
+      { "type": "C_INIT_InitFloat", "field": 1, "randomMin": 0.3, "randomMax": 1.0 },
+      { "type": "C_INIT_InitFloat", "field": 0, "randomMin": 5.0, "randomMax": 8.0 },
+      { "type": "C_INIT_CreateWithinSphere", "speedMax": 90 },
+      { "type": "C_INIT_RandomColor", "colorMin": [194,217,252,255], "colorMax": [178,219,242,255] },
+      { "type": "C_INIT_RandomSequence", "min": 7, "max": 8 },
+      { "type": "C_INIT_RandomColor", "field": 22, "colorMin": [50,84,183,255], "colorMax": [150,236,255,255] },
+      { "type": "C_INIT_InitFloat", "field": 4, "randomMin": 0, "randomMax": 360, "randomSignFlip": true },
+      { "type": "C_INIT_InitialVelocityNoise", "noiseScale": 3, "noiseScaleLoc": 5, "outputMin": [-132,-132,-132], "outputMax": [132,132,132] },
+      { "type": "C_INIT_InheritVelocity", "controlPoint": 3, "scale": 0.1 }
+    ],
+    "emitters": [
+      { "type": "C_OP_ContinuousEmitter", "emitRate": 300, "duration": 0.1 }
+    ],
+    "children": [
+      { "name": "launch_b", "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_launch_b.vpcf" }
+    ]
+  },
+  "explosion": {
+    "name": "lich_base_attack_explosion",
+    "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_explosion.vpcf",
+    "maxParticles": 32,
+    "renderers": [
+      {
+        "type": "C_OP_RenderTrails",
+        "texture": "materials/particle/sparks/sparks.vtex",
+        "overbrightFactor": 3.0,
+        "lengthFadeInTime": 0.2,
+        "maxLength": 100.0,
+        "radiusScale": 0.5,
+        "tailAlphaScale": 0.0,
+        "ignoreDT": true
+      }
+    ],
+    "operators": [
+      { "type": "C_OP_InterpolateRadius", "startTime": 0.5, "endScale": 0.0, "bias": 0.25 },
+      { "type": "C_OP_Decay" }
+    ],
+    "initializers": [
+      { "type": "C_INIT_InitFloat", "field": 1, "value": 0.2 },
+      { "type": "C_INIT_CreateWithinSphere", "controlPoint": 3, "speedMin": [440,0,0], "speedMax": [220,0,0] },
+      { "type": "C_INIT_InitFloat", "field": 0, "randomMin": 8.0, "randomMax": 48.0 },
+      { "type": "C_INIT_InitFloat", "field": 7, "value": 1.0 },
+      { "type": "C_INIT_RandomYawFlip" },
+      { "type": "C_INIT_InitVec", "outputField": 2, "vectorAttr": 0, "randomMin": [-700,-700,-700], "randomMax": [700,700,700], "scale": [1,1,1] }
+    ],
+    "emitters": [
+      { "type": "C_OP_InstantaneousEmitter", "count": 32 }
+    ],
+    "forceGenerators": [
+      { "type": "C_OP_AttractToControlPoint", "force": 700, "falloff": 0 }
+    ],
+    "children": [
+      {
+        "name": "explosion_b",
+        "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_explosion_b.vpcf",
+        "texture": "materials/particle/particle_flares/aircraft_blue.vtex",
+        "maxParticles": 256
+      },
+      {
+        "name": "explosion_c",
+        "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_explosion_c.vpcf",
+        "texture": "materials/particle/impact/fleks3.vtex",
+        "maxParticles": 256
+      },
+      {
+        "name": "explosion_e",
+        "vpcf": "particles/units/heroes/hero_lich/lich_base_attack_explosion_e.vpcf",
+        "texture": "materials/particle/vistasmokev1/vistasmokev1.vtex",
+        "maxParticles": 64
+      }
+    ]
+  },
+  "textures": {
+    "materials/particle/sparks/sparks.vtex": {
+      "frames": ["sparks_seq6.png", "sparks_seq7.png", "sparks_seq8.png"],
+      "usage": ["projectile trail", "explosion trails"],
+      "extractedPath": "/tmp/lich_textures/materials/particle/sparks/"
+    },
+    "materials/particle/impact/fleks3.vtex": {
+      "frames": ["fleks3_seq61.png", "fleks3_seq62.png", "fleks3_seq63.png"],
+      "usage": ["trail sprites", "explosion_c"],
+      "extractedPath": "/tmp/lich_textures/materials/particle/impact/"
+    },
+    "materials/particle/smoke3/smoke3b.vtex": {
+      "frames": ["smoke3b_seq8.png", "smoke3b_seq9.png", "smoke3b_seq10.png"],
+      "usage": ["launch puff"],
+      "extractedPath": "/tmp/lich_textures/materials/particle/smoke3/"
+    },
+    "materials/particle/particle_flares/aircraft_blue.vtex": {
+      "frames": ["aircraft_blue.png"],
+      "usage": ["explosion_b", "trail_b", "launch_b"],
+      "extractedPath": "/tmp/lich_textures/materials/particle/particle_flares/"
+    },
+    "materials/particle/vistasmokev1/vistasmokev1.vtex": {
+      "usage": ["explosion_e (smoke)"],
+      "note": "Large texture ~678KB compressed"
+    },
+    "materials/particle/smoke/static/static_smoke.vtex": {
+      "usage": ["chain_frost projectile mist"],
+      "note": "~133KB compressed"
+    }
+  },
+  "chainFrostProjectiles": [
+    "lich_chain_frost_frostbound_projectile_c",
+    "lich_chain_frost_frostbound_projectile_e",
+    "lich_chain_frost_frostbound_projectile_f",
+    "lich_chain_frost_frostbound_projectile_flakes",
+    "lich_chain_frost_frostbound_projectile_g",
+    "lich_chain_frost_frostbound_projectile_light",
+    "lich_chain_frost_frostbound_projectile_mist",
+    "lich_chain_frost_frostbound_projectile_trail"
+  ],
+  "notes": [
+    "Projectile speed: 600 units/sec (from MaxVelocity operator)",
+    "Trail spawns continuously via ContinuousEmitter",
+    "Launch puff emits at 300 particles/sec for 0.1 sec",
+    "Explosion is endCap (spawns on projectile death)",
+    "Colors are ice blue: [27,102,155] to [74,189,255]",
+    "All textures extracted to /tmp/lich_textures/ as PNG frames"
+  ]
+}

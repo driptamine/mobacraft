@@ -12,7 +12,7 @@ import parmenieLayout from '../maps/6p_parmenie/6p_parmenie.json';
 import vandeaCoastLayout from '../maps/6p_vandea_coast/6p_vandea_coast.json';
 import burialGroundsLayout from '../maps/8p_burial_grounds/8p_burial_grounds.json';
 import oasisOfSharrLayout from '../maps/8p_oasis_of_sharr/8p_oasis_of_sharr.json';
-import dotaLayout from '../maps/dota/dota.json';
+import dotaLayout from '../maps/dotamap-game/map.json';
 
 const LAYOUTS = {
   arena: arenaLayout,

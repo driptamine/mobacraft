@@ -14,7 +14,12 @@ export async function loadDotaMatchHeroes(config: LocalMatchConfig | null, hooks
   await Promise.all(names.map(async name => {
     const hero = recruitableHeroes.find(hero => hero.name === name);
     if (!hero) throw new Error(`Unavailable hero: ${name}`);
-    await loadFactionUnitModel('ig', name, hooks);
+    try {
+      await loadFactionUnitModel('ig', name, hooks);
+    } catch (cause) {
+      const reason = cause instanceof Error ? cause.message : String(cause);
+      throw new Error(`Could not load ${hero.title}: ${reason}`, { cause });
+    }
     hooks.onProgress?.({ loaded: ++loaded, total: names.length, label: hero.title });
   }));
 }

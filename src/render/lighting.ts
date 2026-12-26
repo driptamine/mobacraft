@@ -21,6 +21,31 @@ const profiles = {
     classic: { amb: .35, sun: 1.8, fill: .25, rim: .20 },
     definitive: { amb: .20, sun: 2.4, fill: .14, rim: .28 },
 };
+const dotaDaylight = { amb: .95, sun: 1.65, fill: .25, rim: .15 };
+const dotaColors = { amb: 0xdaebff, sun: 0xfffdf7, fill: 0xe3eeff, rim: 0xe0e9f3 };
+const savedDaylightColors = new WeakMap<THREE.Scene, Map<THREE.Color, THREE.Color>>();
+
+export function setDotaDaylight(scene: THREE.Scene, enabled: boolean): void {
+    const saved = savedDaylightColors.get(scene);
+    if (enabled && !saved) {
+        const colors = new Map<THREE.Color, THREE.Color>();
+        for (const [name, shade] of Object.entries(dotaColors)) {
+            const light = scene.getObjectByName(name) as THREE.Light | undefined;
+            if (!light?.isLight) continue;
+            colors.set(light.color, light.color.clone());
+            light.color.setHex(shade);
+            if (light instanceof THREE.HemisphereLight) {
+                colors.set(light.groundColor, light.groundColor.clone());
+                light.groundColor.setHex(0x9daeb0);
+            }
+        }
+        savedDaylightColors.set(scene, colors);
+    } else if (!enabled && saved) {
+        for (const [color, original] of saved) color.copy(original);
+        savedDaylightColors.delete(scene);
+    }
+    if (active?.scene === scene) apply();
+}
 
 function stored(key: string): string | null {
     try { return localStorage.getItem(key); } catch { return null; }
@@ -128,7 +153,8 @@ function apply(): void {
     const { scene, renderer, quality } = active;
     const mode = lightingMode(), enhanced = mode === 'definitive', shadows = shadowsEnabled(quality);
     const brightness = scene.userData.lightingBrightness ?? 1;
-    for (const [name, intensity] of Object.entries(profiles[mode])) {
+    const profile = savedDaylightColors.has(scene) ? dotaDaylight : profiles[mode];
+    for (const [name, intensity] of Object.entries(profile)) {
         const light = scene.getObjectByName(name) as THREE.Light | undefined;
         if (light?.isLight) light.intensity = intensity * brightness;
         // The existing terrain brightness slider uses these base values.

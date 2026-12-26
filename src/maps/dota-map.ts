@@ -11,6 +11,8 @@ import { isMobileTouchDevice } from '../input/touch-device.js';
 import { isShooterMode } from '../render/camera-fps.js';
 import { groupDotaScenery } from './dota-visibility.js';
 import { batchDotaProps } from './dota-prop-batches.js';
+import { setDotaDaylight } from '../render/lighting.js';
+import { attachGroundShadowOverlay } from '../render/ground-shadows.js';
 
 let active: GltfContainer | null = null;
 let surface: DotaSurface | null = null;
@@ -20,6 +22,7 @@ let disposePropBatches: (() => void) | undefined;
 let updateScenery: (() => void) | undefined;
 let generation = 0;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), point = new THREE.Vector3();
+const treeCanopy = /^((?:tree_|dire_tree)\w+)\.\w+_inspector(\.\d+)?$/;
 
 function bindWaterToggle(): void {
   const button = document.querySelector<HTMLButtonElement>('#dota-water-toggle');
@@ -58,12 +61,38 @@ export function clearDotaMap(): void {
     _snapTerrainBegin();
   }
   scene.remove(active.scene);
+  setDotaDaylight(scene, false);
   disposePropBatches?.();
   disposePropBatches = undefined;
   active.dispose();
   active = null;
   surface = null;
   if (scene._ground) scene._ground.visible = true;
+}
+
+function resizeDotaTrees(root: THREE.Object3D): void {
+  const bounds = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  for (const [i, tree] of root.children.entries()) {
+    const match = treeCanopy.exec(tree.userData.name);
+    if (!match) continue;
+    const baseY = bounds.setFromObject(tree, true).min.y;
+    if (!Number.isFinite(baseY)) continue;
+    // The map stores these upright trees directly in world coordinates.
+    const heightScale = .64;
+    tree.position.y = baseY + (tree.position.y - baseY) * heightScale;
+    tree.scale.x *= .84;
+    tree.scale.y *= heightScale;
+    tree.scale.z *= .84;
+
+    // The exporter lists each standing model and optional stump before its full canopy.
+    const [, species, variant = ''] = match;
+    for (const sibling of root.children.slice(Math.max(0, i - 2), i)) {
+      const name = sibling.userData.name ?? '';
+      if (!name.startsWith(`${species}.`) || name.includes('_inspector')) continue;
+      if ((/\.\d+$/.exec(name)?.[0] ?? '') === variant) sibling.visible = false;
+    }
+  }
 }
 
 export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
@@ -92,25 +121,31 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
   active = model;
   surface = data as DotaSurface;
   model.scene.name = 'DotaSkirmishMap';
+  resizeDotaTrees(model.scene);
   river = installDotaWater(model.scene, surface);
   if (river) addBeforeRender(river.update);
   bindWaterToggle();
-  model.scene.traverse((node: any) => {
-    if (!node.isMesh) return;
+  model.scene.traverse(node => {
+    if (!(node instanceof THREE.Mesh) || node.userData.groundShadowOverlay) return;
     // The baked heightfield handles ground picking. Visual map meshes never
     // compete with selectable heroes/bases or run multi-million-triangle rays.
     node.userData.pickable = false;
     node.raycast = () => {};
-    node.castShadow = false;
-    node.receiveShadow = false;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
-    if (materials.every((material: any) => material.userData?.vmat?.Name?.includes('/overlays/'))) {
+    const paths = materials.map(material => material.userData.vmat?.Name ?? '');
+    if (paths.every(path => path.includes('/overlays/'))) {
       node.renderOrder = 1;
       for (const material of materials) {
         material.polygonOffset = true; material.polygonOffsetFactor = -1; material.polygonOffsetUnits = -1;
         material.depthWrite = false;
       }
     }
+    if (paths.every(path => path.startsWith('materials/blends/'))) {
+      attachGroundShadowOverlay(node);
+    }
+    const solidStructure = materials.every((material, index) => !material.transparent && paths[index].includes('/props_structures/'));
+    node.receiveShadow = solidStructure;
+    node.castShadow = solidStructure || treeCanopy.test(node.userData.name) || treeCanopy.test(node.parent?.userData.name);
   });
   scene.add(model.scene);
   if (!model.animations.length) {
@@ -130,6 +165,7 @@ export async function loadDotaMap(onProgress?: MapLoadProgress): Promise<void> {
     };
     addBeforeRender(updateScenery);
   }
+  setDotaDaylight(scene, true);
   waterHeightAt = makeDotaWaterSampler(model.scene);
   window.__sgbTerrainRoot = model.scene;
   window.__sgbSampleHeight = (x, z) => surface ? sampleDotaHeight(surface, x, z) : 0;

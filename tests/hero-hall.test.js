@@ -44,6 +44,9 @@ globalThis.document = fakeDocument();
 const sceneMod = await import('../src/scene.js');
 const headlessScene = new THREE.Scene();
 sceneMod.__setSceneCameraForTests(headlessScene, { target: new THREE.Vector3() });
+// Mesh factories now import the migrated core scene; keep both headless.
+const coreSceneMod = await import('../src/core/scene.js');
+coreSceneMod.__setSceneCameraForTests(headlessScene, { target: new THREE.Vector3() });
 
 const heroMod = await import('../src/hero.js');
 const hallMod = await import('../src/hero-hall.js');

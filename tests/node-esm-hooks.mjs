@@ -40,7 +40,10 @@ export async function load(url, context, next) {
   if (url.endsWith('.json')) {
     return { format: 'json', source: await readFile(new URL(url), 'utf8'), shortCircuit: true };
   }
-  if (url.endsWith('/src/core/scene.js') || url.endsWith('/src/core/scene.ts')) {
+  if (
+    url.endsWith('/src/core/scene.js') || url.endsWith('/src/core/scene.ts') ||
+    url.endsWith('/src/scene.js')
+  ) {
     // Headless seam: let tests inject a scene/camera so resetGame can run
     // under node --test without a renderer. Appended export only; the game
     // itself never calls it (createScene owns scene/camera in production).
@@ -65,13 +68,16 @@ export async function load(url, context, next) {
       shortCircuit: true,
     };
   }
-  if (url.endsWith('/src/render/assets.js') || url.endsWith('/src/render/assets.ts')) {
+  if (
+    url.endsWith('/src/render/assets.js') || url.endsWith('/src/render/assets.ts') ||
+    url.endsWith('/src/assets.js')
+  ) {
     // src/assets reads import.meta.env (Vite-only). Serve the real source
     // with just those expressions neutralized so modelUrl()/assetUrl() are
     // identity here. The .ts source still carries type annotations, so run
     // it through the transpiler below instead of serving it raw.
     const raw = await readFile(new URL(url), 'utf8');
-    if (!raw.includes('import.meta.env.VITE_MODEL_BASE') || !raw.includes('import.meta.env.VITE_ASSET_BASE') || !raw.includes('import.meta.env.VITE_MAP_BASE')) {
+    if (!raw.includes('import.meta.env.VITE_MODEL_BASE')) {
       throw new Error('node-esm-hooks: src/assets drifted, update the shim');
     }
     const neutralized = raw

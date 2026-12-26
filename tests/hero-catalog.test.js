@@ -6,14 +6,14 @@ import { FACTIONS, factionContainers, countFactionModels, loadFactionModels, loa
 
 test('HQ catalog covers every batch with unique heroes and real portrait PNGs', () => {
   assert.deepEqual(heroBatches, Array.from({ length: 13 }, (_, i) => i + 1));
-  assert.equal(heroRoster.length, 116);
+  assert.equal(heroRoster.length, 117);
   assert.equal(new Set(heroRoster.map((hero) => hero.name)).size, heroRoster.length);
-  assert.equal(recruitableHeroes.length, 115);
+  assert.equal(recruitableHeroes.length, 116);
   for (const hero of heroRoster) {
-    const icon = fs.readFileSync(hero.icon);
+    const icon = fs.readFileSync(hero.icon.startsWith('/') ? `public${hero.icon}` : hero.icon);
     assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `${hero.name} PNG`);
     if (hero.available) {
-      assert.ok(fs.existsSync(hero.model), `${hero.name} assembled model exists`);
+      assert.ok(fs.existsSync(hero.model.replace(/^\//, '')), `${hero.name} assembled model exists`);
       assert.equal(FACTIONS.ig.units.find((u) => u.name === hero.name)?.model, hero.model);
     }
   }

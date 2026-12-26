@@ -56,17 +56,21 @@ export const HERO_BATCH_1 = [
   'earth_spirit',
 ];
 
-// Batch 3: Mirana and Lich use their Dota VPCF attack projectiles.
-export const HERO_BATCH_3 = ['mirana', 'lich'];
+// Batch 3 ranged heroes: every one fires its Dota VPCF attack projectile.
+export const HERO_BATCH_3 = ['batrider', 'disruptor', 'lich', 'luna', 'mirana', 'rubick'];
 
 const BATCH3_CONFIGS = {
   mirana: { title: 'Mirana', model: 'batches/3/final/mirana-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.55, speed: 7, attackKind: 'ranged', attackRange: 15, attackName: 'attack_anim', deathName: 'death', damage: 30, hp: 460, cooldown: 1.4, projectileSpeed: 46, projectileParticle: 'beam_smoke', projectileModel: 'mirana_arrow' },
   lich: { title: 'Lich', model: 'batches/3/final/lich-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.5, speed: 7, attackKind: 'ranged', attackRange: 14, attackName: 'attack1_anim', deathName: 'death', damage: 26, hp: 520, cooldown: 1.5, projectileSpeed: 34, projectileParticle: 'lich_sparks', projectileFlare: 'lich_flare', projectileTrail: 'lich_fleck', projectileSmoke: 'lich_smoke', projectileColor: 0x70e1f9 },
+  batrider: { title: 'Batrider', model: 'batches/3/final/batrider-combined.glb', idle: 'idle', run: 'run_anim', scale: 0.55, speed: 7, attackKind: 'ranged', attackRange: 14, attackName: 'attack', deathName: 'death', damage: 27, hp: 520, cooldown: 1.45, projectileSpeed: 38, projectileParticle: 'sparks', projectileHead: 'sparks', projectileTrail: 'batrider_fire', projectileSmoke: 'batrider_smoke', projectileColor: 0xff3a05, projectileSmokeTint: 0xff5a1e },
+  disruptor: { title: 'Disruptor', model: 'batches/3/final/disruptor-combined.glb', idle: 'idle_anim', run: 'run_anim', scale: 0.58, speed: 7, attackKind: 'ranged', attackRange: 15, attackName: 'attack_anim', deathName: 'death', damage: 27, hp: 500, cooldown: 1.45, projectileSpeed: 42, projectileParticle: 'sparks', projectileHead: 'sparks', projectileFlare: 'disruptor_glow', projectileTrail: 'disruptor_arc', projectileColor: 0x33d6ff },
+  luna: { title: 'Luna', model: 'batches/3/final/luna-combined.glb', idle: 'luna_idle_anim', run: '@luna_run_anim', scale: 0.55, speed: 7, attackKind: 'ranged', attackRange: 15, attackName: 'luna_attack_anim', deathName: 'luna_death', damage: 29, hp: 480, cooldown: 1.35, projectileSpeed: 44, projectileParticle: 'luna_trail', projectileModel: 'luna_weapon', projectileColor: 0x8bb7ff },
+  rubick: { title: 'Rubick', model: 'batches/3/final/rubick-combined.glb', idle: 'rubick_steal_brfireflyb_idle_anim', run: 'rubick_steal_sbruncharge_anim', scale: 0.56, speed: 7, attackKind: 'ranged', attackRange: 15, attackName: 'rubick_attack_anim', deathName: 'rubick_die', damage: 27, hp: 480, cooldown: 1.4, projectileSpeed: 36, projectileParticle: 'rubick_beam', projectileHead: 'rubick_fluid', projectileTrail: 'rubick_smoke', projectileColor: 0x4dff45 },
 };
 
 // Heroes loaded automatically at boot. The rest of the roster stays
 // registered and can be loaded on demand via loadHero(key).
-export const HERO_AUTOLOAD = ['axe', 'juggernaut', 'pudge', 'drow', 'sven', 'shadow_fiend', 'crystal_maiden', 'brewmaster', 'storm_spirit', 'obsidian_destroyer', 'earth_spirit'];
+export const HERO_AUTOLOAD = ['axe', 'juggernaut', 'pudge', 'drow', 'sven', 'shadow_fiend', 'crystal_maiden', 'brewmaster', 'storm_spirit', 'obsidian_destroyer', 'earth_spirit', 'lich'];
 
 // Batch-1 roster uses complete bodies and wearables assembled by
 // npm run heroes:build. Both showcase and trainable heroes load these files.
@@ -92,7 +96,7 @@ export const HEROES = {
 // 5v5 skirmish teams by hero key. Heroes outside both teams stay neutral:
 // selectable and movable, but they never attack and can't be damaged.
 export const HERO_TEAMS = {
-  radiant: ['axe', 'drow', 'lina', 'sven', 'earth_spirit'],
+  radiant: ['axe', 'drow', 'lina', 'sven', 'earth_spirit', 'lich'],
   dire: ['juggernaut', 'pudge', 'crystal_maiden', 'shadow_fiend', 'brewmaster'],
 };
 
@@ -508,9 +512,11 @@ function _fireProjectile(attacker, victim, damage) {
     // smoke3b child emitters, all using the decoded Dota textures.
     comet = createVpcfComet({
       ribbon: config.projectileParticle,
+      head: config.projectileHead,
       flare: config.projectileFlare,
       fleck: config.projectileTrail,
       smoke: config.projectileSmoke,
+      smokeTint: config.projectileSmokeTint,
       color: config.projectileColor ?? 0xffffff,
       camera,
     });

@@ -363,10 +363,11 @@ export function _makeFactionSoldierMesh(container: GltfContainer, teamKey: strin
   // Keep every clip (including unmapped/death clips) reachable for teardown.
   root._instanceData = instance;
 
-  // Siege GLBs use the raw model dimensions. Apply the in-game scale above
-  // the animated rig so the world position, selection ring and hitbox keep their sizes.
+  // Scale the animated rig separately from the selection ring and hitbox.
+  // Demon Lord's idle mesh measures 1.82 units versus Lina's 4.46.
   const modelScale = metaPayload.unitType === 'radiant_siege_creep' ? .65
-    : metaPayload.unitType === 'dire_siege_creep' ? .8 : 1;
+    : metaPayload.unitType === 'dire_siege_creep' ? .8
+    : metaPayload.unitType === 'anime_demon_lord' ? 2.45 : 1;
   const modelParent = modelScale === 1 ? root : new THREE.Group();
   if (modelParent !== root) {
     modelParent.scale.setScalar(modelScale);

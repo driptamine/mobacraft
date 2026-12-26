@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 
 globalThis.window = { addEventListener() {}, _currentMapKey: '/maps/dotamap-game/map.json' };
@@ -55,4 +56,40 @@ test('picked heroes spawn by team rather than slot, with ownership and without r
   assert.equal(world.defaultOwner, null);
   spawnDotaMatchHeroes(world, { ...config, mapKey: 'arena' }, bases);
   assert.equal(world.query('matchHero').length, 2, 'RTS maps do not receive these heroes');
+});
+
+test('Demon Lord can be picked and fires a green cloud projectile from the animated hand', async () => {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { filterHeroes } = await import('../stats/races/heroes.js');
+  const { kitFor } = await import('../src/heroes/hero-kits.js');
+  const { createHeroProjectile, disposeShotVisual, heroShotOrigin } = await import('../src/heroes/hero-shot-visuals.js');
+  const [hero] = filterHeroes(null, 'anime demon lord');
+  const previousBitmap = globalThis.createImageBitmap;
+  const previousSelf = globalThis.self;
+  globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
+  globalThis.self = globalThis;
+  let model;
+  try {
+    await loadDotaMatchHeroes({ ...config, seats: [{ ...config.seats[0], hero: hero.name }] }, {
+      loadModel: async (path) => {
+        const bytes = await readFile(new URL(`..${path}`, import.meta.url));
+        model = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '');
+        return model;
+      },
+    });
+  } finally {
+    globalThis.createImageBitmap = previousBitmap;
+    globalThis.self = previousSelf;
+  }
+  assert.ok(model.animations.some(clip => clip.name === hero.animations.firing));
+  const from = heroShotOrigin(model.scene, hero.name, new THREE.Vector3());
+  assert.ok(from.y > .5);
+  const kit = kitFor(hero.name);
+  const aim = from.clone().add(new THREE.Vector3(10, 0, 0));
+  const shot = createHeroProjectile(from, aim, { ...kit.primary, color: kit.color });
+  assert.equal(shot.root.name, 'hero-shot-gas-flame');
+  shot.advance(.1, aim);
+  assert.ok(shot.root.children.some(child => child.isSprite && child.visible && child.material.color.g > child.material.color.r));
+  assert.equal(shot.advance(1, aim)?.hit, true);
+  disposeShotVisual(shot.root);
 });
