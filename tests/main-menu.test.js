@@ -9,7 +9,7 @@ describe('startup main menu', () => {
   it('includes the standalone balance editor in the menu', () => {
     assert.deepEqual(
       MENU_ITEMS.map((item) => item.label),
-      ['Single Player', 'Multi-player', 'Army Painter', 'Balance Editor', 'Settings', 'Credits'],
+      ['Single Player', 'Multi-player', 'Army Painter', 'Balance Editor', 'Hero Editor', 'Settings', 'Credits'],
     );
   });
 
