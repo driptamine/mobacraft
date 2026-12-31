@@ -408,6 +408,12 @@ function createViewer(stage: HTMLElement) {
     show(asset: GltfContainer) {
       model = asset;
       const bounds = new THREE.Box3().setFromObject(asset.scene, true);
+      // Baked bounds include weapons that swing outside the resting pose.
+      const previewBounds = asset.scene.userData.previewBounds;
+      if (Array.isArray(previewBounds) && previewBounds.length === 6 && previewBounds.every(Number.isFinite)) {
+        bounds.expandByPoint(new THREE.Vector3().fromArray(previewBounds));
+        bounds.expandByPoint(new THREE.Vector3().fromArray(previewBounds, 3));
+      }
       const size = bounds.getSize(new THREE.Vector3());
       const scale = 2 / Math.max(size.x, size.y, size.z, .01);
       actor.scale.setScalar(scale);

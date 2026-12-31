@@ -21,13 +21,13 @@ SERPENTS = {"chinese-dragon", "sea-serpent-monster"}
 ROBES = {"elf-mage-character", "female-vampire-character", "lich-undead-sorcerer", "wizard-apprentice-character"}
 GUARDED = {
     "anime-elf-girl", "anime-vampire-girl", "elf-archer-character",
-    "lizardfolk-warrior", "orc-warrior", "stylized-orc-character",
+    "lizardfolk-warrior", "stylized-orc-character",
 }
 STAFF = {"elf-mage-character", "goblin-shaman", "hooded-necromancer-character",
          "lich-undead-sorcerer", "wizard-apprentice-character"}
 HEAVY = {"cave-troll", "cyclops-giant", "dwarf-warrior-character", "fantasy-dwarf-king",
          "forest-troll", "minotaur-creature", "ogre-creature", "stone-golem"}
-PEDESTALS = {"elf-archer-character", "griffin-creature", "lizardfolk-warrior", "orc-warrior"}
+PEDESTALS = {"elf-archer-character", "griffin-creature", "lizardfolk-warrior"}
 
 
 def smooth(start, end, value):
@@ -112,7 +112,7 @@ CENTRE = {
     "cyclops-giant":.155, "dark-elf-warrior":-.025, "elf-mage-character":.065,
     "gothic-vampire-character":-.05, "hooded-necromancer-character":.07,
     "japanese-oni-demon":.09, "lich-undead-sorcerer":.045, "lizardfolk-warrior":-.10,
-    "orc-warrior":.09, "stylized-orc-character":-.12, "wizard-apprentice-character":.04,
+    "stylized-orc-character":-.12, "wizard-apprentice-character":.04,
 }
 BOW = {"anime-elf-girl","elf-archer-character"}
 CAST = STAFF | ROBES | {"anime-wizard-boy","anime-demon-girl","anime-vampire-girl",
@@ -607,6 +607,11 @@ def bind_alien_arm(mesh, origin, height, points, edges, weights, index):
 
 def build(source):
     name = source.stem
+    if name == "orc-warrior":
+        import runpy
+        orc = runpy.run_path(str(Path(__file__).with_name("rig-mint-orc.py")))
+        orc["build"](source, curve, smooth, soften)
+        return
     if name == "anime-elf-girl":
         import runpy
         archer = runpy.run_path(str(Path(__file__).with_name("rig-mint-archer.py")))
